@@ -1,6 +1,6 @@
 # helm-panel-generator: specification
 
-Status: draft 0.7, 2026-11-25. A test piece (pin, pocket, bezel screw, cap) is designed, not tested. Sizes are in mm.
+Status: draft 0.8, 2026-11-25. A test piece (pin, pocket, bezel screw, cap) is designed, not tested. Sizes are in mm.
 
 Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a test print.
 
@@ -80,17 +80,19 @@ One cup with integral light ring for all knob sizes. Cup, fits and device sizes 
 
 | Value | Now | State |
 |---|---|---|
-| Grip over the crush ribs | 45.8 | gauge fits |
+| Grip over the crush ribs | 45.8 | fits, two gauges |
 | Hole in the tile, ribs on the cup | 57.2, 57.4 | gauge fits, not tested in a thin wall |
-| Light ring outside, inside | 58.5, 46.5 | **[T]** |
-| Rear rim to turning ring (`RING_H`) | 19.1 | **[T]**, by cards and photo: 18.7 to 19.4 |
-| Height clearance under the turning ring | 0.5 | **[T]**, 0.1 to 0.8 expected |
-| Cup depth behind the face | 24.8 | follows from the above, cable not included |
+| Light ring outside | 58.5 | gauge fits |
+| Light ring inside (`RING_ID`) | 46.7 | was 46.5, the ring rubbed in one orientation, new value **[T]** |
+| Rear rim to turning ring (`RING_H`) | 19.1 | gauge fits |
+| Height clearance under the turning ring (`RING_GAP`) | 0.7 | was 0.5, new value **[T]** |
+| Cup depth behind the face | 24.6 | follows from the above, cable not included |
+| Light | | fine on the gauge |
 
 - A 2x2 tile has only 1.2 of wall beside the hole. **[T]** Fallback: cup glued in, or cup and tile in one piece.
 - **[P]** Keys stay hidden under the light ring (0.4 reach) and move so that none is at 0, 90, 180 or 270 degrees. The cup
   must keep one common key pattern with the case, or a cup variant is made. To agree with the case.
-- The cup is 56.9 wide to 9.6 behind the face and narrows to 51.3 at 12.4. **[P]** Boat hole 57.9, as in the frame. Two 2x2
+- The cup is 56.9 wide to 9.4 behind the face and narrows to 51.3 at 12.2. **[P]** Boat hole 57.9, as in the frame. Two 2x2
   knobs side by side would leave 2.1 between the boat holes, so one long hole may be better there.
 - Two 2x2 knobs side by side leave 12.7 between the turning rings.
 
@@ -157,11 +159,11 @@ Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later th
 
 1. Bezel screw bores and caps: fit by test print.
 2. Press fit in a 1.2 wall, 2.1 rib between two knobs. Both by test print.
-3. New gauge results: light ring height, gap, rubbing, light.
+3. Does the turning ring still rub with the new light ring values? Not printed yet.
 4. Key pattern shared with the case.
 5. Joint between frame pieces.
 6. Switch and socket parts.
-7. Room behind the boat surface: the cup needs about 16.6 there, plus the cable.
+7. Room behind the boat surface: the cup needs about 16.4 there, plus the cable.
 8. Quarter-turn pin: strength across the layers, preload, click, vibration and wear. Sag of the pocket ceiling.
 
 ## 11. Licence
