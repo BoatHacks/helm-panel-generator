@@ -1,6 +1,6 @@
 # helm-panel-generator: specification
 
-Status: draft 0.4, 2026-11-25. Nothing is built yet. Sizes are in mm.
+Status: draft 0.5, 2026-11-25. Nothing is built yet. Sizes are in mm.
 
 Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a test print.
 
@@ -21,26 +21,34 @@ Not in scope for now: web editor, gauges and displays, outdoor use.
 - **[P]** Face 3.0 thick, small chamfer (0.6) on the front edge.
 - **[P]** Tiles are flat at the back and lie on the frame.
 
-## 3. Screws
+## 3. Tile fixing
 
-- **[D]** M3 from the front at the tile corners. Screws from behind were dropped, because they make the panel too tall.
+- **[D]** From the front, at the tile corners. Fixing from behind was dropped, because it makes the panel too tall.
 - **[P]** Position: 5 in from both cell edges at the four corners of the tile, so (+-25, +-25) on a 2x2. The holes of each
-  cell are at (+-10, +-10) from the cell centre. A countersunk head of 6.0 clears the 58.5 light ring by about 3.1.
-- **[D]** Threads in the frame, selectable for the whole frame:
+  cell are at (+-10, +-10) from the cell centre.
+- **[D]** Two kinds, a setting for the whole panel because the holes differ:
 
-| Option | Screw **[P]** | Frame hole **[P]** |
+| Setting | Tile | Frame |
 |---|---|---|
-| Hex nut | countersunk M3x8 | 3.4 hole, hex pocket 5.7 x 2.8 at the back |
-| Heat-set insert | countersunk M3x6 or x8, depending on the insert | insert hole, set from the back |
-- **[D]** Screw heads: plain countersunk steel screws, or printed knurled ones with a closed top. Both use the same
-  countersunk tile hole, so they can be mixed and swapped.
-- **[P]** Knurled screw: a printed knurled body, 8 diameter and about 4 high, with a conical nose (6.0 to 3.4, 1.7 deep) that
-  sits in the countersink. A steel M3x8 hex bolt goes in from the top into a hex pocket (5.5 across flats, floor level with
-  the tile face), then a printed lid is pressed or glued in. Walls are 0.8 at the corners of the hex.
-- The nut or insert, and the bolt tip 0.2 above the boat surface, stay as in the table. For inserts the bolt length depends on
-  the insert.
-- Finger tight only. Vibration may loosen them, to be tested. **[T]**
-- Clearances of an 8 head: 2 to the head on the next tile, 2.1 to the light ring and 7.7 to the turning ring of a 2x2 knob.
+| `lock` (default), printed quarter-turn pin | slot | slot and ramp pocket |
+| `m3`, countersunk M3x8 with hex nut | countersunk hole | 3.4 hole, hex pocket 5.7 x 2.8 at the back **[P]** |
+
+Heat-set inserts and knurled M3 screws were considered and left out **[P]**.
+
+### Quarter-turn pin
+
+- **[D]** Printed pin with a knurled head and a coin slot. Coin slot **vertical is open, horizontal is closed**, as seen with
+  the panel upright, on every pin of the panel.
+- **[P]** The pin goes through a slot in tile and frame. Turned 90 degrees clockwise, its two lugs run up a ramp behind the
+  frame floor, pull the tile down and click into a notch. Stops end the turn at both positions.
+- **[P]** The lugs are at 45 degrees to the coin slot, and all tile and frame slots point the same diagonal way. So one pin
+  fits all corners, and a straight slot that would leave only about 1 to the tile edge is avoided.
+- **[P]** Sizes, all **[T]**: shaft 4.6, lugs 7.4 across and 1.8 thick, slot 7.6, head 8.4 wide and about 4 high, coin slot 2.2
+  wide and 1.5 deep, pocket 8.2 wide and 2.8 deep, lock travel about 0.4.
+- Walls: 2.3 from the pocket to the 2x2 knob opening, 1.8 between neighbouring pockets. Heads of neighbouring tiles are 1.6
+  apart, a head is 1.9 from the light ring.
+- **[P]** Pins are printed lying down on a small flat, so that the layers do not split across the shaft.
+- **[T]** Four pins must hold more than the pull that takes the knob out of its cup. Also to test: ramp, notch, vibration, wear.
 
 ## 4. Frame
 
@@ -51,10 +59,10 @@ Not in scope for now: web editor, gauges and displays, outdoor use.
   keeps 0.2 to the tiles and hides their sides. A panel of w x h units is then 30 w + 16 by 30 h + 16.
 - **[D]** Universal hole pattern, cut per layout where devices need room. Blank areas keep their pattern for later.
 - **[D]** Bed size is a setting. Larger frames are split into joined pieces.
-- **[P]** Thickness 5.2: 2.4 floor and 2.8 pocket. A window of about 17 diameter in each free cell saves material.
-- **[P]** Frame screws: 3 countersunk (head 6.0), at least 4, near the corners of the panel, clear of tile screws and openings.
-  Under a 2x2 knob tile the only place is beside the tile screws at an outer edge, about (26.8, 18.5), with 0.6 from the
-  screw head to the opening. Other tiles have more room.
+- **[P]** Thickness 5.2: 2.4 floor and 2.8 pocket. A window of about 16 diameter in each free cell saves material.
+- **[P]** Frame screws: 3 countersunk (head 6.0), at least 4, near the corners of the panel, clear of tile fixings and openings.
+  Under a 2x2 knob tile the place beside a tile fixing at an outer edge, about (26.8, 18.5), is too tight for `lock`: the
+  pocket and the screw head would leave no wall there. Solution is open.
 - **[P]** Splits run only along grid lines and never through a device opening. Joint design is open.
 - **[P]** Device opening for a knob 57.9. Two 2x2 knobs side by side leave a rib of 2.1.
 
@@ -88,7 +96,7 @@ All after the MVP, except the blank.
 - **Blank [D]**: any w x h units, optional label.
 - **Switches and buttons, sockets [D]**: round or rectangular cutout given in a parts list. Real parts and cutouts are open.
 - **Labels [D]**: selectable, engraved or flush in a second colour (a separate STL for the inlay).
-- **[P]** On a 1x1 tile the screws and nut pockets leave a circle of about 17 for the device in the frame. Larger parts need a larger tile.
+- **[P]** On a 1x1 tile the tile fixings leave a circle of about 16 for the device in the frame. Larger parts need a larger tile.
 
 ## 7. Layout file
 
@@ -100,8 +108,7 @@ Column and row count from 0 at the top left.
   "format": 1,
   "name": "example",
   "grid": [4, 2],
-  "thread": "nut",
-  "screws": "knurled",
+  "fixing": "lock",
   "bed": [220, 220],
   "elements": [
     {"type": "knob", "at": [0, 0], "size": [2, 2]},
@@ -111,7 +118,7 @@ Column and row count from 0 at the top left.
 }
 ```
 
-- `thread`: `nut` or `insert`. `screws`: `countersunk` or `knurled`, only decides which parts are made.
+- `fixing`: `lock` or `m3`.
 - Cells without an element get no tile. The frame keeps its holes there.
 
 The script stops with a clear message when:
@@ -126,7 +133,7 @@ The script stops with a clear message when:
 <FreeCAD python> generate.py layout.json out/
 ```
 
-- Files: one STL per different tile, the cup, the frame (or its pieces), inlays where used, and `parts.txt` with counts, screws
+- Files: one STL per different tile, the cup, the frame (or its pieces), inlays where used, and `parts.txt` with counts, screws or pins
   and print orientation.
 - A drilling template for the boat (SVG, 1:1) with screw holes and device holes. **[P]**
 - Each element is one Python module with: its sizes, the tile cut, the frame cut, the boat hole, the extra parts.
@@ -135,22 +142,23 @@ The script stops with a clear message when:
 ## 9. MVP
 
 1. **[D]** 2x2 knob tile, blank tile, frame with bezel. The layout file above is the example.
-2. **[P]** Test prints first: a 2x2 knob tile alone, and one corner with both screw types, nut pocket and insert.
-3. **[P]** Done when the example prints without supports, goes together with nuts and with inserts, and a knob holds while it is
+2. **[P]** Test prints first: a 2x2 knob tile alone, and one corner with a quarter-turn pin, and one with M3 and nut pocket.
+3. **[P]** Done when the example prints without supports, goes together with both kinds of fixing, and a knob holds while it is
    pressed, turned and pulled.
 
 Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later the web editor.
 
 ## 10. Open points
 
-1. Frame screws under a 2x2 knob tile are tight. Check by test print.
+1. Frame screws under 2x2 knob tiles: no room with `lock`, very tight with `m3`. The other tiles have room, so a panel needs
+   enough of them, or screws elsewhere.
 2. Press fit in a 1.2 wall, 2.1 rib between two knobs. Both by test print.
 3. New gauge results: light ring height, gap, rubbing, light.
 4. Key pattern shared with the case.
 5. Joint between frame pieces.
 6. Switch and socket parts.
 7. Room behind the boat surface: the cup needs about 16.6 there, plus the cable.
-8. Knurled screws: hold of the lid and nose, loosening by vibration.
+8. Quarter-turn pin: strength, ramp, vibration and wear.
 
 ## 11. Licence
 
