@@ -1,6 +1,6 @@
 # helm-panel-generator: specification
 
-Status: draft 0.5, 2026-11-25. Nothing is built yet. Sizes are in mm.
+Status: draft 0.6, 2026-11-25. Nothing is built yet. Sizes are in mm.
 
 Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a test print.
 
@@ -53,16 +53,16 @@ Heat-set inserts and knurled M3 screws were considered and left out **[P]**.
 ## 4. Frame
 
 - **[D]** Lies on the boat surface, with one boat hole per device.
-- **[D]** Screwed to the boat with screws that are hidden under the tiles. To take the panel off, take those tiles off.
-- **[D]** A chamfered bezel around the panel, no visible screws in it.
-- **[P]** The bezel is part of the frame: 8 wide, sloping from the tile face down to 1.0 above the boat surface. Its inner edge
-  keeps 0.2 to the tiles and hides their sides. A panel of w x h units is then 30 w + 16 by 30 h + 16.
+- **[D]** A chamfered bezel around the panel. The frame is screwed to the boat through the bezel, and printed caps cover the
+  screws. The panel comes off with its tiles in place.
+- **[P]** The bezel is part of the frame: 10 wide, sloping from the tile face down to 2.0 above the boat surface. Its inner
+  edge keeps 0.2 to the tiles and hides their sides. A panel of w x h units is then 30 w + 20 by 30 h + 20.
+- **[P]** Bezel screws: 3 countersunk (head 6.0), in bores of 6.4 centred 5.4 from the outer edge, with about 1.6 of plastic
+  under the head. At least 4, on the straight sides, not in the mitred corners. Split frames need some on every piece.
+- **[P]** Caps: press fit, sloped like the bezel, with a small notch to lift them. All caps are the same part.
 - **[D]** Universal hole pattern, cut per layout where devices need room. Blank areas keep their pattern for later.
 - **[D]** Bed size is a setting. Larger frames are split into joined pieces.
 - **[P]** Thickness 5.2: 2.4 floor and 2.8 pocket. A window of about 16 diameter in each free cell saves material.
-- **[P]** Frame screws: 3 countersunk (head 6.0), at least 4, near the corners of the panel, clear of tile fixings and openings.
-  Under a 2x2 knob tile the place beside a tile fixing at an outer edge, about (26.8, 18.5), is too tight for `lock`: the
-  pocket and the screw head would leave no wall there. Solution is open.
 - **[P]** Splits run only along grid lines and never through a device opening. Joint design is open.
 - **[P]** Device opening for a knob 57.9. Two 2x2 knobs side by side leave a rib of 2.1.
 
@@ -133,8 +133,8 @@ The script stops with a clear message when:
 <FreeCAD python> generate.py layout.json out/
 ```
 
-- Files: one STL per different tile, the cup, the frame (or its pieces), inlays where used, and `parts.txt` with counts, screws or pins
-  and print orientation.
+- Files: one STL per different tile, the cup, the frame (or its pieces), pins, caps, inlays where used, and `parts.txt` with
+  counts, screws and print orientation.
 - A drilling template for the boat (SVG, 1:1) with screw holes and device holes. **[P]**
 - Each element is one Python module with: its sizes, the tile cut, the frame cut, the boat hole, the extra parts.
 - All sizes and fits in one settings file. Every solid is checked to be valid, and every mesh to be closed.
@@ -142,7 +142,7 @@ The script stops with a clear message when:
 ## 9. MVP
 
 1. **[D]** 2x2 knob tile, blank tile, frame with bezel. The layout file above is the example.
-2. **[P]** Test prints first: a 2x2 knob tile alone, and one corner with a quarter-turn pin, and one with M3 and nut pocket.
+2. **[P]** Test prints first: a 2x2 knob tile alone, and a piece of bezel with screw and cap, one corner with a quarter-turn pin, and one with M3 and nut pocket.
 3. **[P]** Done when the example prints without supports, goes together with both kinds of fixing, and a knob holds while it is
    pressed, turned and pulled.
 
@@ -150,8 +150,7 @@ Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later th
 
 ## 10. Open points
 
-1. Frame screws under 2x2 knob tiles: no room with `lock`, very tight with `m3`. The other tiles have room, so a panel needs
-   enough of them, or screws elsewhere.
+1. Bezel screw bores and caps: fit by test print. Is 10 wide acceptable (8 has no room for the screw heads)?
 2. Press fit in a 1.2 wall, 2.1 rib between two knobs. Both by test print.
 3. New gauge results: light ring height, gap, rubbing, light.
 4. Key pattern shared with the case.
