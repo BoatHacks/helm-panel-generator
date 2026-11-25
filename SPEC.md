@@ -1,6 +1,6 @@
 # helm-panel-generator: specification
 
-Status: draft 0.2, 2026-11-25. Nothing is built yet. Sizes are in mm.
+Status: draft 0.3, 2026-11-25. Nothing is built yet. Sizes are in mm.
 
 Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a test print.
 
@@ -36,12 +36,16 @@ Not in scope for now: web editor, gauges and displays, outdoor use.
 ## 4. Frame
 
 - **[D]** Lies on the boat surface, with one boat hole per device.
-- **[D]** Screwed to the boat in a visible rim outside the tiles. The rim was chosen because of the rear screws, see open
-  point 1.
+- **[D]** Screwed to the boat with screws that are hidden under the tiles. To take the panel off, take those tiles off.
+- **[D]** A chamfered bezel around the panel, no visible screws in it.
+- **[P]** The bezel is part of the frame: 8 wide, sloping from the tile face down to 1.0 above the boat surface. Its inner edge
+  keeps 0.2 to the tiles and hides their sides. A panel of w x h units is then 30 w + 16 by 30 h + 16.
 - **[D]** Universal hole pattern, cut per layout where devices need room. Blank areas keep their pattern for later.
 - **[D]** Bed size is a setting. Larger frames are split into joined pieces.
 - **[P]** Thickness 5.2: 2.4 floor and 2.8 pocket. A window of about 17 diameter in each free cell saves material.
-- **[P]** Rim 10 wide, as high as the tile faces, M4 countersunk screws from the front, 6 corner radius.
+- **[P]** Frame screws: 3 countersunk (head 6.0), at least 4, near the corners of the panel, clear of tile screws and openings.
+  Under a 2x2 knob tile the only place is beside the tile screws at an outer edge, about (26.8, 18.5), with 0.6 from the
+  screw head to the opening. Other tiles have more room.
 - **[P]** Splits run only along grid lines and never through a device opening. Joint design is open.
 - **[P]** Device opening for a knob 57.9. Two 2x2 knobs side by side leave a rib of 2.1.
 
@@ -120,7 +124,7 @@ The script stops with a clear message when:
 
 ## 9. MVP
 
-1. **[D]** 2x2 knob tile, blank tile, frame with rim. The layout file above is the example.
+1. **[D]** 2x2 knob tile, blank tile, frame with bezel. The layout file above is the example.
 2. **[P]** Test prints first: a 2x2 knob tile alone, and one corner with screw, nut pocket and insert.
 3. **[P]** Done when the example prints without supports, goes together with nuts and with inserts, and a knob holds while it is
    pressed, turned and pulled.
@@ -129,7 +133,7 @@ Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later th
 
 ## 10. Open points
 
-1. With front screws the frame screws can be hidden under the tiles. Is the rim still wanted, and if so, how wide?
+1. Frame screws under a 2x2 knob tile are tight. Check by test print.
 2. Press fit in a 1.2 wall, 2.1 rib between two knobs. Both by test print.
 3. New gauge results: light ring height, gap, rubbing, light.
 4. Key pattern shared with the case.
