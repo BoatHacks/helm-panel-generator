@@ -1,6 +1,6 @@
 # helm-panel-generator: specification
 
-Status: draft 0.3, 2026-11-25. Nothing is built yet. Sizes are in mm.
+Status: draft 0.4, 2026-11-25. Nothing is built yet. Sizes are in mm.
 
 Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a test print.
 
@@ -32,6 +32,15 @@ Not in scope for now: web editor, gauges and displays, outdoor use.
 |---|---|---|
 | Hex nut | countersunk M3x8 | 3.4 hole, hex pocket 5.7 x 2.8 at the back |
 | Heat-set insert | countersunk M3x6 or x8, depending on the insert | insert hole, set from the back |
+- **[D]** Screw heads: plain countersunk steel screws, or printed knurled ones with a closed top. Both use the same
+  countersunk tile hole, so they can be mixed and swapped.
+- **[P]** Knurled screw: a printed knurled body, 8 diameter and about 4 high, with a conical nose (6.0 to 3.4, 1.7 deep) that
+  sits in the countersink. A steel M3x8 hex bolt goes in from the top into a hex pocket (5.5 across flats, floor level with
+  the tile face), then a printed lid is pressed or glued in. Walls are 0.8 at the corners of the hex.
+- The nut or insert, and the bolt tip 0.2 above the boat surface, stay as in the table. For inserts the bolt length depends on
+  the insert.
+- Finger tight only. Vibration may loosen them, to be tested. **[T]**
+- Clearances of an 8 head: 2 to the head on the next tile, 2.1 to the light ring and 7.7 to the turning ring of a 2x2 knob.
 
 ## 4. Frame
 
@@ -92,6 +101,7 @@ Column and row count from 0 at the top left.
   "name": "example",
   "grid": [4, 2],
   "thread": "nut",
+  "screws": "knurled",
   "bed": [220, 220],
   "elements": [
     {"type": "knob", "at": [0, 0], "size": [2, 2]},
@@ -101,7 +111,7 @@ Column and row count from 0 at the top left.
 }
 ```
 
-- `thread`: `nut` or `insert`.
+- `thread`: `nut` or `insert`. `screws`: `countersunk` or `knurled`, only decides which parts are made.
 - Cells without an element get no tile. The frame keeps its holes there.
 
 The script stops with a clear message when:
@@ -125,7 +135,7 @@ The script stops with a clear message when:
 ## 9. MVP
 
 1. **[D]** 2x2 knob tile, blank tile, frame with bezel. The layout file above is the example.
-2. **[P]** Test prints first: a 2x2 knob tile alone, and one corner with screw, nut pocket and insert.
+2. **[P]** Test prints first: a 2x2 knob tile alone, and one corner with both screw types, nut pocket and insert.
 3. **[P]** Done when the example prints without supports, goes together with nuts and with inserts, and a knob holds while it is
    pressed, turned and pulled.
 
@@ -140,6 +150,7 @@ Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later th
 5. Joint between frame pieces.
 6. Switch and socket parts.
 7. Room behind the boat surface: the cup needs about 16.6 there, plus the cable.
+8. Knurled screws: hold of the lid and nose, loosening by vibration.
 
 ## 11. Licence
 
