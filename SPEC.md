@@ -1,6 +1,6 @@
 # helm-panel-generator: specification
 
-Status: draft 0.6, 2026-11-25. Nothing is built yet. Sizes are in mm.
+Status: draft 0.7, 2026-11-25. A test piece (pin, pocket, bezel screw, cap) is designed, not tested. Sizes are in mm.
 
 Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a test print.
 
@@ -18,7 +18,7 @@ Not in scope for now: web editor, gauges and displays, outdoor use.
 - **[D]** Knob elements: 2x2 (60 x 60), 2x3 portrait (60 x 90), 3x2 landscape (90 x 60), 3x3 (90 x 90).
 - **[D]** In the 2x3 and 3x2 the knob is centred. It always stays upright, with the 6 o'clock LED down.
 - **[D]** 0.4 gap between tiles: a tile is 30 w - 0.4 by 30 h - 0.4.
-- **[P]** Face 3.0 thick, small chamfer (0.6) on the front edge.
+- **[P]** Face 3.0 thick, small chamfer (0.4) on the front edge.
 - **[P]** Tiles are flat at the back and lie on the frame.
 
 ## 3. Tile fixing
@@ -30,7 +30,7 @@ Not in scope for now: web editor, gauges and displays, outdoor use.
 
 | Setting | Tile | Frame |
 |---|---|---|
-| `lock` (default), printed quarter-turn pin | slot | slot and ramp pocket |
+| `lock` (default), printed quarter-turn pin | slot with countersink | slot and pocket |
 | `m3`, countersunk M3x8 with hex nut | countersunk hole | 3.4 hole, hex pocket 5.7 x 2.8 at the back **[P]** |
 
 Heat-set inserts and knurled M3 screws were considered and left out **[P]**.
@@ -39,15 +39,19 @@ Heat-set inserts and knurled M3 screws were considered and left out **[P]**.
 
 - **[D]** Printed pin with a knurled head and a coin slot. Coin slot **vertical is open, horizontal is closed**, as seen with
   the panel upright, on every pin of the panel.
-- **[P]** The pin goes through a slot in tile and frame. Turned 90 degrees clockwise, its two lugs run up a ramp behind the
-  frame floor, pull the tile down and click into a notch. Stops end the turn at both positions.
+- **[P]** The pin goes through a slot in tile and frame and is turned 90 degrees clockwise. The leading half of each lug slopes
+  (0.8 high) and pulls the tile down, the flat half then presses on the flat pocket ceiling. Two ribs in the pocket wall make
+  the click (inside radius 3.55, the lugs reach 3.7). Stops end the turn at both positions.
+- **[P]** A cone under the head (radius 3.9 to 2.3, 1.6 high) sits in a countersink in the tile.
+- **[D]** The slots go straight through the frame, without a skin to push out after printing.
 - **[P]** The lugs are at 45 degrees to the coin slot, and all tile and frame slots point the same diagonal way. So one pin
   fits all corners, and a straight slot that would leave only about 1 to the tile edge is avoided.
-- **[P]** Sizes, all **[T]**: shaft 4.6, lugs 7.4 across and 1.8 thick, slot 7.6, head 8.4 wide and about 4 high, coin slot 2.2
-  wide and 1.5 deep, pocket 8.2 wide and 2.8 deep, lock travel about 0.4.
+- **[P]** Sizes, all **[T]**: shaft 4.6 in a 5.0 hole, lugs 7.4 across and 2.6 wide, slot 7.8 x 3.0, head 8.4 wide and 3 high,
+  coin slot 2.2 wide and 1.5 deep, pocket 8.2 wide and 2.6 deep, floor 2.6, preload 0.05 (test pins: -0.10, 0.05, 0.20).
 - Walls: 2.3 from the pocket to the 2x2 knob opening, 1.8 between neighbouring pockets. Heads of neighbouring tiles are 1.6
   apart, a head is 1.9 from the light ring.
-- **[P]** Pins are printed lying down on a small flat, so that the layers do not split across the shaft.
+- **[P]** Pins are printed upright on the tip, with a brim, filled and slow. The layers then lie across the shaft, so pull tests
+  matter.
 - **[T]** Four pins must hold more than the pull that takes the knob out of its cup. Also to test: ramp, notch, vibration, wear.
 
 ## 4. Frame
@@ -55,14 +59,15 @@ Heat-set inserts and knurled M3 screws were considered and left out **[P]**.
 - **[D]** Lies on the boat surface, with one boat hole per device.
 - **[D]** A chamfered bezel around the panel. The frame is screwed to the boat through the bezel, and printed caps cover the
   screws. The panel comes off with its tiles in place.
-- **[P]** The bezel is part of the frame: 10 wide, sloping from the tile face down to 2.0 above the boat surface. Its inner
+- **[P]** The bezel is part of the frame: 10 wide **[D]**, sloping from the tile face down to 2.0 above the boat surface. Its inner
   edge keeps 0.2 to the tiles and hides their sides. A panel of w x h units is then 30 w + 20 by 30 h + 20.
-- **[P]** Bezel screws: 3 countersunk (head 6.0), in bores of 6.4 centred 5.4 from the outer edge, with about 1.6 of plastic
-  under the head. At least 4, on the straight sides, not in the mitred corners. Split frames need some on every piece.
-- **[P]** Caps: press fit, sloped like the bezel, with a small notch to lift them. All caps are the same part.
+- **[P]** Bezel screws: 3 countersunk (head 6.0), in bores of 6.4 centred 5.4 from the outer edge, with 1.1 of plastic under
+  the head. At least 4, on the straight sides, not in the mitred corners. Split frames need some on every piece.
+- **[P]** Caps: press fit (bore 6.4, ribs 6.56), sloped like the bezel, with a small notch at the high side to lift
+  them. All caps are the same part.
 - **[D]** Universal hole pattern, cut per layout where devices need room. Blank areas keep their pattern for later.
 - **[D]** Bed size is a setting. Larger frames are split into joined pieces.
-- **[P]** Thickness 5.2: 2.4 floor and 2.8 pocket. A window of about 16 diameter in each free cell saves material.
+- **[P]** Thickness 5.2, printed back down. Floor and pocket: 2.6 and 2.6 with `lock`, 2.4 and 2.8 with `m3`. A window of about 16 diameter in each free cell saves material.
 - **[P]** Splits run only along grid lines and never through a device opening. Joint design is open.
 - **[P]** Device opening for a knob 57.9. Two 2x2 knobs side by side leave a rib of 2.1.
 
@@ -150,14 +155,14 @@ Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later th
 
 ## 10. Open points
 
-1. Bezel screw bores and caps: fit by test print. Is 10 wide acceptable (8 has no room for the screw heads)?
+1. Bezel screw bores and caps: fit by test print.
 2. Press fit in a 1.2 wall, 2.1 rib between two knobs. Both by test print.
 3. New gauge results: light ring height, gap, rubbing, light.
 4. Key pattern shared with the case.
 5. Joint between frame pieces.
 6. Switch and socket parts.
 7. Room behind the boat surface: the cup needs about 16.6 there, plus the cable.
-8. Quarter-turn pin: strength, ramp, vibration and wear.
+8. Quarter-turn pin: strength across the layers, preload, click, vibration and wear. Sag of the pocket ceiling.
 
 ## 11. Licence
 
