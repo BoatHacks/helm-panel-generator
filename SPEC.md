@@ -1,6 +1,6 @@
 # helm-panel-generator: specification
 
-Status: draft 0.11, 2026-11-26. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
+Status: draft 0.12, 2026-11-26. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
 dropped, the frame screws sit under tiles or come from behind. Those screws are not tried yet. Sizes are in mm.
 
 Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a test print.
@@ -10,6 +10,8 @@ Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a t
 A generator for 3D-printable helm panels. A layout file places elements (knobs, switches, sockets, blanks) on a 30 mm grid.
 The script makes the STL files: one tile per element and one common frame that is screwed to the boat. The place is dry and
 below deck.
+
+A panel can also sit on a printed box (section 7), for places that should not be cut.
 
 Not in scope for now: web editor, gauges and displays, outdoor use.
 
@@ -133,7 +135,30 @@ All after the MVP, except the blank.
 - **Labels [D]**: selectable, engraved or flush in a second colour (a separate STL for the inlay).
 - **[P]** On a 1x1 tile the tile fixings leave a circle of about 16 for the device in the frame. Larger parts need a larger tile.
 
-## 7. Layout file
+## 7. Boxes
+
+A box carries a panel where the boat surface should not be drilled or cut, for example a knob on a bulkhead.
+
+- **[D]** The front wall of the box takes the place of the boat surface: device holes as in the drilling template, frame and
+  tiles unchanged.
+- **[D]** Two parts: a shell and a back plate.
+- **[D]** Wall box: the back plate is put on the bulkhead first, with adhesive pads (VHB), small screws, or a strap or hose
+  clamp, chosen per layout.
+- **[D]** Table box: a wedge, the panel face tilted by `angle` from the horizontal. Angle 0 is a flat box lying on its back.
+  The back plate is the base.
+- **[D]** Depth: a minimum from the deepest device and the cable bend, plus `extra_depth`. No mounts for boards inside.
+- **[D]** Cable exits: place and size per layout, for example 5 at the bottom back.
+- **[P]** Outline as the panel (30 w + 16, corners radius 8), so the box sides run on into the bezel. Walls 2.4, front wall
+  2.4. The shell prints front down.
+- **[P]** The cup reaches 16.4 behind the box front. Room for the cable bend: 15 behind the cup, to check with the real cable.
+- **[P]** The frame is fixed with `rear` screws through the front wall from inside (M3x6 into the nut pockets). They are
+  reached before the back plate goes on. On a table box the base carries the back wall, so the shell is open at the back and
+  bottom until then.
+- **[P]** Table box: 4 M3 screws from below through the base into bosses in the shell corners (2.6 pilot, the screw cuts its
+  thread). Wall box: how the shell holds on the back plate is open, slide-on rails with one hidden screw proposed.
+- **[T]** First test: a 2x2 knob table box at 25 degrees with a 5 cable exit at the bottom back.
+
+## 8. Layout file
 
 **[P]** JSON, so that FreeCAD's Python (0.21, Python 3.8) reads it without extra packages and a web editor can write it.
 Column and row count from 0 at the top left.
@@ -150,12 +175,16 @@ Column and row count from 0 at the top left.
     {"type": "knob", "at": [0, 0], "size": [2, 2]},
     {"type": "blank", "at": [2, 0], "size": [2, 2],
      "label": {"text": "SPARE", "style": "engraved"}}
-  ]
+  ],
+  "box": {"type": "table", "angle": 25, "extra_depth": 0,
+          "cable": [{"at": "bottom-back", "d": 5}]}
 }
 ```
 
 - `fixing`: `lock` or `m3` for the panel. An element may set `"fixing": "peg"` on a `lock` panel.
 - `mount`: `front` or `rear`.
+- `box` (optional): `type` `wall` or `table`. Wall: `fix` `vhb`, `screws` or `strap`. Table: `angle` in degrees.
+  Both: `extra_depth`, `cable` exits with `at` (`bottom`, `left`, `right`, `top`, each with `-back` for the back edge) and `d`.
 - Cells without an element get no tile. The frame keeps its holes there.
 
 The script stops with a clear message when:
@@ -164,20 +193,21 @@ The script stops with a clear message when:
 - a knob has a size other than the four above
 - a frame needs a split that would cut a device opening
 - `front` finds too few places for frame screws
+- a box cable exit does not fit, or the angle is outside 0 to 60
 
-## 8. Generator and output
+## 9. Generator and output
 
 ```
 <FreeCAD python> generate.py layout.json out/
 ```
 
-- Files: one STL per different tile, the cup, the frame (or its pieces), pins, inlays where used, and `parts.txt` with
+- Files: one STL per different tile, the cup, the frame (or its pieces), pins, inlays where used, box shell and back plate, and `parts.txt` with
   counts, screws and print orientation.
 - A drilling template for the boat (SVG, 1:1) with screw holes and device holes. **[P]**
 - Each element is one Python module with: its sizes, the tile cut, the frame cut, the boat hole, the extra parts.
 - All sizes and fits in one settings file. Every solid is checked to be valid, and every mesh to be closed.
 
-## 9. MVP
+## 10. MVP
 
 1. **[D]** 2x2 knob tile, blank tile, frame with bezel. The layout file above is the example.
 2. **[P]** Test prints first: a 2x2 knob tile alone and one corner with M3 and nut pocket. Done: the quarter-turn pin corner,
@@ -187,7 +217,7 @@ The script stops with a clear message when:
 
 Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later the web editor.
 
-## 10. Open points
+## 11. Open points
 
 1. Frame screws: `front` countersink under a tile and `rear` nut pocket under the bezel. Printed on the 3x3 piece, not tried
    with screws and nuts yet.
@@ -198,8 +228,9 @@ Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later th
 6. Switch and socket parts.
 7. Room behind the boat surface: the cup needs about 16.4 there, plus the cable.
 8. Quarter-turn pin: vibration and wear. Fit, click, strength and ceiling sag are tested.
+9. Boxes: cable bend room, how a wall box shell holds on its back plate.
 
-## 11. Licence
+## 12. Licence
 
 **[D]** Models: CC BY-SA 4.0. Generator code: Apache 2.0. Third-party models are not copied into the repository, and their
 licences are named.
