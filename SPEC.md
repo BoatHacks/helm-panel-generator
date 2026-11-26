@@ -1,7 +1,8 @@
 # helm-panel-generator: specification
 
-Status: draft 0.12, 2026-11-26. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
-dropped, the frame screws sit under tiles or come from behind. Those screws are not tried yet. Sizes are in mm.
+Status: draft 0.13, 2026-11-26. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
+dropped, the frame screws sit under tiles or come from behind. Those screws are not tried yet. A 2x2 knob tile and frame,
+peg tiles and a 2x2 table box are designed for test prints. Sizes are in mm.
 
 Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a test print.
 
@@ -64,6 +65,7 @@ Heat-set inserts and knurled M3 screws were considered and left out **[P]**.
 - **[D]** Sizes, tested: shaft 4.6 in a 5.0 hole, lugs 7.4 across and 2.6 wide, slot 7.8 x 3.0, head 8.4 wide and 3 high,
   coin slot 2.2 wide and 1.5 deep, pocket 8.2 wide and 2.6 deep, floor 2.6, preload -0.10. Of the test pins (-0.10, 0.05,
   0.20) only -0.10 felt right, the others were too tight. The pin went in without trimming, the pocket ceiling did not sag.
+  Dots on the head only mark test pins, the normal pin has none.
 - Walls: 2.3 from the pocket to the 2x2 knob opening, 1.8 between neighbouring pockets. Heads of neighbouring tiles are 1.6
   apart, a head is 1.9 from the light ring.
 - **[D]** Pins are printed upright on the tip, with a brim, filled and slow. They print well this way.
@@ -91,7 +93,9 @@ Heat-set inserts and knurled M3 screws were considered and left out **[P]**.
   frame at the edge middles, pin pockets in the corners) or where four tiles meet (the pockets leave about 3 to the point).
 - **[P]** `rear`: needs access behind the boat surface. Nut pocket 5.7 x 2.8 as with `m3`. At the edge the nut is centred on the
   inner edge of the bezel, between the pin pockets, so it reaches about 3 under the slope, where the frame is still 5.6 high.
-  Further out the slope gets too low for a 2.8 pocket. Screw length from the thickness of the boat surface. The
+  Further out the slope gets too low for a 2.8 pocket. Next to a device opening, as on a 2x2 knob, the nut moves 3.0 out
+  from the inner edge, keeping 1.2 to the opening and about 0.9 of plastic over the pocket. The blind hole above the nut
+  then ends 4.0 above the boat surface, so that it stays under the slope. Screw length from the thickness of the boat surface. The
   panel comes off with its tiles in place.
 - **[P]** The generator spreads at least 4 screws out to the panel edges, and some on every piece of a split frame. It stops
   with a clear message if `front` finds too few places, and suggests `rear`.
@@ -117,11 +121,13 @@ One cup with integral light ring for all knob sizes. Cup, fits and device sizes 
 | Rear rim to turning ring (`RING_H`) | 19.1 | gauge fits |
 | Height clearance under the turning ring (`RING_GAP`) | 0.7 | was 0.5, new value **[T]** |
 | Cup depth behind the face | 24.6 | follows from the above, cable not included |
-| Light | | fine on the gauge |
+| Light | | even enough on the gauge, uneven patches in a 2x2 tile, see open point 10 |
 
 - A 2x2 tile has only 1.2 of wall beside the hole. **[T]** Fallback: cup glued in, or cup and tile in one piece.
 - **[P]** Keys stay hidden under the light ring (0.4 reach) and move so that none is at 0, 90, 180 or 270 degrees. The cup
-  must keep one common key pattern with the case, or a cup variant is made. To agree with the case.
+  must keep one common key pattern with the case, or a cup variant is made. To agree with the case. For now the tile turns
+  the case pattern (90, 210, 330) by 15 degrees to 105, 225, 345, so the thinnest 2x2 wall is 1.19. The cup goes in turned
+  by 15 degrees, and the knob is set upright in the cup by hand.
 - The cup is 56.9 wide to 9.4 behind the face and narrows to 51.3 at 12.2. **[P]** Boat hole 57.9, as in the frame. Two 2x2
   knobs side by side would leave 2.1 between the boat holes, so one long hole may be better there.
 - Two 2x2 knobs side by side leave 12.7 between the turning rings.
@@ -147,7 +153,8 @@ A box carries a panel where the boat surface should not be drilled or cut, for e
 - **[D]** Table box: a wedge, the panel face tilted by `angle` from the horizontal. Angle 0 is a flat box lying on its back.
   The back plate is the base.
 - **[D]** Depth: a minimum from the deepest device and the cable bend, plus `extra_depth`. No mounts for boards inside.
-- **[D]** Cable exits: place and size per layout, for example 5 at the bottom back.
+- **[D]** Cable exits: place and size per layout, for example 5 wide and 10 high at the bottom back. An exit at the back
+  edge is open downwards through the base, with a round top, so the cable is laid in before the base goes on.
 - **[P]** Outline as the panel (30 w + 16, corners radius 8), so the box sides run on into the bezel. Walls 2.4, front wall
   2.4. The shell prints front down.
 - **[P]** The cup reaches 16.4 behind the box front. Room for the cable bend: 15 behind the cup, to check with the real cable.
@@ -156,7 +163,9 @@ A box carries a panel where the boat surface should not be drilled or cut, for e
   bottom until then.
 - **[P]** Table box: 4 M3 screws from below through the base into bosses in the shell corners (2.6 pilot, the screw cuts its
   thread). Wall box: how the shell holds on the back plate is open, slide-on rails with one hidden screw proposed.
-- **[T]** First test: a 2x2 knob table box at 25 degrees with a 5 cable exit at the bottom back.
+- **[T]** First test: a 2x2 knob table box at 25 degrees with a 5 x 10 cable exit at the bottom back. Footprint 68.9 x 76,
+  face centre 28.5 above the base, front edge 12.4, back edge 47.5 above the table. Shell 2.4 walls with four corner bosses,
+  base 3.0 with the back wall. A straight screwdriver reaches all four frame screws through the open back.
 
 ## 8. Layout file
 
@@ -177,14 +186,14 @@ Column and row count from 0 at the top left.
      "label": {"text": "SPARE", "style": "engraved"}}
   ],
   "box": {"type": "table", "angle": 25, "extra_depth": 0,
-          "cable": [{"at": "bottom-back", "d": 5}]}
+          "cable": [{"at": "bottom-back", "w": 5, "h": 10}]}
 }
 ```
 
 - `fixing`: `lock` or `m3` for the panel. An element may set `"fixing": "peg"` on a `lock` panel.
 - `mount`: `front` or `rear`.
 - `box` (optional): `type` `wall` or `table`. Wall: `fix` `vhb`, `screws` or `strap`. Table: `angle` in degrees.
-  Both: `extra_depth`, `cable` exits with `at` (`bottom`, `left`, `right`, `top`, each with `-back` for the back edge) and `d`.
+  Both: `extra_depth`, `cable` exits with `at` (`bottom`, `left`, `right`, `top`, each with `-back` for the back edge) and `w` and `h`, or `d` for a round hole.
 - Cells without an element get no tile. The frame keeps its holes there.
 
 The script stops with a clear message when:
@@ -223,12 +232,13 @@ Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later th
    with screws and nuts yet.
 2. Press fit in a 1.2 wall, 2.1 rib between two knobs. Both by test print.
 3. Does the turning ring still rub with the new light ring values? Not printed yet.
-4. Key pattern shared with the case.
+4. Key pattern shared with the case (2x2 tiles turn it by 15 degrees for now).
 5. Joint between frame pieces.
 6. Switch and socket parts.
 7. Room behind the boat surface: the cup needs about 16.4 there, plus the cable.
 8. Quarter-turn pin: vibration and wear. Fit, click, strength and ceiling sag are tested.
 9. Boxes: cable bend room, how a wall box shell holds on its back plate.
+10. Light ring is uneven, with bright patches and a bright inner edge: BoatHacks/signalk-rotary-knob#18.
 
 ## 12. Licence
 
