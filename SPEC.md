@@ -1,6 +1,6 @@
 # helm-panel-generator: specification
 
-Status: draft 0.10, 2026-11-26. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
+Status: draft 0.11, 2026-11-26. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
 dropped, the frame screws sit under tiles or come from behind. Those screws are not tried yet. Sizes are in mm.
 
 Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a test print.
@@ -20,7 +20,7 @@ Not in scope for now: web editor, gauges and displays, outdoor use.
 - **[D]** In the 2x3 and 3x2 the knob is centred. It always stays upright, with the 6 o'clock LED down.
 - **[D]** 0.4 gap between tiles: a tile is 30 w - 0.4 by 30 h - 0.4.
 - **[P]** Face 3.0 thick, small chamfer (0.4) on the front edge.
-- **[P]** Tiles are flat at the back and lie on the frame.
+- **[P]** Tiles are flat at the back and lie on the frame, except for the pegs of `peg` tiles (section 3).
 
 ## 3. Tile fixing
 
@@ -35,6 +35,17 @@ Not in scope for now: web editor, gauges and displays, outdoor use.
 | `m3`, countersunk M3x8 with hex nut | countersunk hole | 3.4 hole, hex pocket 5.7 x 2.8 at the back **[P]** |
 
 Heat-set inserts and knurled M3 screws were considered and left out **[P]**.
+
+### Peg tiles
+
+- **[D]** For panels that come off often, for example while commissioning a system or during prototype work, a tile can have
+  plain cylinders on its back instead of quarter-turn pins. They go into the frame slots of a `lock` panel. The tile is
+  lifted off and put back without a tool, and its face has no pin holes. Set per tile with `"fixing": "peg"`.
+- **[P]** Pegs at the pin places, 5.0 across (the round part of the slot, a setting), 2.4 long with a 0.4 chamfer at the tip.
+  They end inside the frame floor (2.6), so they never reach the boat surface. The tile prints face down with the pegs up,
+  without supports.
+- **[P]** Only on `lock` panels for now. A peg tile can later be swapped for a pinned tile without changing the frame.
+- **[T]** How firmly a peg tile holds, above all on an upright panel. If it falls out: pegs 0.1 larger, or small crush ribs.
 
 ### Quarter-turn pin
 
@@ -143,7 +154,7 @@ Column and row count from 0 at the top left.
 }
 ```
 
-- `fixing`: `lock` or `m3`.
+- `fixing`: `lock` or `m3` for the panel. An element may set `"fixing": "peg"` on a `lock` panel.
 - `mount`: `front` or `rear`.
 - Cells without an element get no tile. The frame keeps its holes there.
 
