@@ -1,7 +1,7 @@
 # helm-panel-generator: specification
 
-Status: draft 0.9, 2026-11-26. The quarter-turn pin is tested on a test piece. Bezel screws are dropped, the frame screws now
-sit under tiles or come from behind. Sizes are in mm.
+Status: draft 0.10, 2026-11-26. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
+dropped, the frame screws sit under tiles or come from behind. Those screws are not tried yet. Sizes are in mm.
 
 Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a test print.
 
@@ -63,6 +63,8 @@ Heat-set inserts and knurled M3 screws were considered and left out **[P]**.
   dropped.
 - **[P]** The bezel is part of the frame: 8 wide **[D]**, sloping from the tile face down to 2.0 above the boat surface. Its inner
   edge keeps 0.2 to the tiles and hides their sides. A panel of w x h units is then 30 w + 16 by 30 h + 16.
+- **[D]** The outer corners are rounded with the bezel width (8) as radius. At the corners the slope turns as a cone around the
+  inner corner.
 - **[D]** No frame screw is visible. Two kinds, a setting `mount` for the whole panel:
 
 | Setting | Screw | Where |
@@ -96,7 +98,7 @@ One cup with integral light ring for all knob sizes. Cup, fits and device sizes 
 | Value | Now | State |
 |---|---|---|
 | Grip over the crush ribs | 45.8 | fits, two gauges |
-| Hole in the tile, ribs on the cup | 57.2, 57.4 | gauge fits, not tested in a thin wall |
+| Hole in the tile, ribs on the cup | 57.2, 57.4 | very good fit in a 3x3 tile, 1.2 wall of a 2x2 not tested |
 | Light ring outside | 58.5 | gauge fits |
 | Light ring inside (`RING_ID`) | 46.7 | was 46.5, the ring rubbed in one orientation, new value **[T]** |
 | Rear rim to turning ring (`RING_H`) | 19.1 | gauge fits |
@@ -167,8 +169,8 @@ The script stops with a clear message when:
 ## 9. MVP
 
 1. **[D]** 2x2 knob tile, blank tile, frame with bezel. The layout file above is the example.
-2. **[P]** Test prints first: a 2x2 knob tile alone, one corner with M3 and nut pocket, and a piece of frame with an 8 bezel,
-   a `front` screw under a 1x1 tile and a `rear` nut pocket under the bezel. The quarter-turn pin corner is done.
+2. **[P]** Test prints first: a 2x2 knob tile alone and one corner with M3 and nut pocket. Done: the quarter-turn pin corner,
+   and a 3x3 knob tile on a frame with 8 bezel and four pins, with `front` screw holes and `rear` nut pockets (screws not tried).
 3. **[P]** Done when the example prints without supports, goes together with both kinds of fixing, and a knob holds while it is
    pressed, turned and pulled.
 
@@ -176,7 +178,8 @@ Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later th
 
 ## 10. Open points
 
-1. Frame screws: `front` countersink under a tile and `rear` nut pocket under the bezel, by test print.
+1. Frame screws: `front` countersink under a tile and `rear` nut pocket under the bezel. Printed on the 3x3 piece, not tried
+   with screws and nuts yet.
 2. Press fit in a 1.2 wall, 2.1 rib between two knobs. Both by test print.
 3. Does the turning ring still rub with the new light ring values? Not printed yet.
 4. Key pattern shared with the case.
