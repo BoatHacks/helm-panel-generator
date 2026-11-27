@@ -406,7 +406,9 @@ let cablesShown = '';
 function renderCables(box) {
   const root = $('cables');
   const key = JSON.stringify(box.cable || []) + box.type;
-  if (key === cablesShown || root.contains(document.activeElement)) return;
+  // Keep the rows while a size is being typed, so the field is not replaced under the cursor.
+  const typing = root.contains(document.activeElement) && document.activeElement.matches('input');
+  if (key === cablesShown || typing) return;
   cablesShown = key;
   root.textContent = '';
   (box.cable || []).forEach((c, i) => {
@@ -437,7 +439,10 @@ function renderCables(box) {
     const del = document.createElement('button');
     del.type = 'button'; del.className = 'btn slim danger'; del.textContent = 'x';
     del.setAttribute('aria-label', `Remove cable exit ${i + 1}`);
-    del.addEventListener('click', () => change((l) => { l.box.cable.splice(i, 1); }));
+    del.addEventListener('click', () => {
+      change((l) => { l.box.cable.splice(i, 1); });
+      $('add-cable').focus();
+    });
     row.append(sel, w, h, del);
     root.append(row);
   });
