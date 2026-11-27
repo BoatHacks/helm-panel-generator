@@ -50,7 +50,7 @@ def make_tile():
     return t.removeSplitter()
 
 
-def make_frame():
+def make_frame(rear=True):
     f = box(-BO, BO, -BO, BO, ZB, 0)
     f = f.makeFillet(BZ, [e for e in f.Edges if abs(e.tangentAt(e.FirstParameter).z) > .9])
     slope = [(BI, 0), (BO, ZB + BZ_H), (BO + 5, ZB + BZ_H), (BO + 5, 5), (BI, 5)]
@@ -64,7 +64,7 @@ def make_frame():
         for y in (-PIN, PIN):
             f = f.cut(at(pocket(), x, y))
             f = f.cut(at(slot(ZC - .01, 5).common(cyl(tp.POCKET_R - .05, -30, 9)), x, y))
-    for x, y in REAR:
+    for x, y in (REAR if rear else []):
         n = hex_prism(NUT_F, ZB - 1, ZB + NUT_H, 0, 0)       # flats face +-x
         if x == 0:
             n = rot(n, 90)                                   # flats parallel to the bezel edge

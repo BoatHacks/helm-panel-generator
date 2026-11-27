@@ -67,21 +67,36 @@ Three tiles like `knob2x2-tile`, but with plain pegs on the back instead of pin 
 `stl/knob2x2-peg-4.8.stl` (1 dot), `-4.9` (2 dots), `-5.0` (3 dots), dots on the back at the bottom edge. Print face down,
 pegs up. Not tested yet. Pegs 2.4 long with a 0.4 chamfer, the tip ends 0.2 above the pocket ceiling, inside the frame floor.
 
-## 2x2 knob table box, 25 degrees (`box2x2.py`, 2026-11-26)
+## 2x2 knob table box, 25 degrees (`box2x2.py`, 2026-11-27)
 
-Spec draft 0.13, section 7. Not tested yet. The panel is `knob2x2-frame` with `knob2x2-tile` (or a peg tile), the cup and four pins.
+Spec draft 0.13, section 7, changed after Tobi's review: the frame and the back wall are part of the shell, the bottom
+plate slides in. Not tested yet. Goes with `knob2x2-tile` (or a peg tile), the cup and four pins.
 
 | File | Count | Print |
 |---|---|---|
-| `stl/box2x2-table-shell.stl` | 1 | box face down, 22.6 cm3 |
-| `stl/box2x2-table-base.stl` | 1 | base down, back wall up, 20.3 cm3 |
+| `stl/box2x2-table-shell.stl` | 1 | standing on its open bottom, as it is, no supports, 69 cm3 |
+| `stl/box2x2-table-plate.stl` | 1 | as it is, flat side down, 10 cm3 |
 
-Screws: 4 M3x6 with 4 M3 nuts (frame onto the box, from inside), 4 countersunk M3x12 from below into the corner bosses
-(2.6 pilot, the screw cuts its thread).
+No screws.
 
-- Footprint 68.9 x 76, height 47.5 to the back edge of the face. Face centre 28.5 above the base, front edge 12.4.
-- 15 of cable room along the cup axis, cup at least 1.5 from walls and base. Cable exit 5 wide and 10 high at the bottom back, open
-  downwards and backwards, so the cable is laid in before the base goes on.
-- Assembly: frame with nuts on the shell, four M3x6 from inside through the open back, tile and cup in, cable through, base on.
-- Checks: all valid and closed, no overlap of shell, base, frame, tile and cup, a straight screwdriver reaches all four frame
-  screws with the base off.
+- Footprint 68.9 x 76, 47.5 high at the back edge of the face (on the table). Face centre 28.5 above the plate, front edge
+  12.4 above the plate (15.4 on the table). 15 of cable room along the cup axis.
+- Shell: the knob2x2 frame (no nut pockets), the tilted face, front, side and back walls in one piece. Under the face,
+  45 degree fillets along every wall carry it, so it prints standing without supports. They stay outside the device
+  opening, so the cup keeps its room (1.6 at the closest).
+- Plate: slides in from the back through a slot along the bottom of the back wall and ends flush with it. Its sides and
+  front edge are dovetails (2 in over the 3 thickness) in rails at the bottom of the walls, so it cannot drop out. Two
+  sprung tongues near the back carry a 0.6 nub each that clicks into a notch in the slot ceiling for the last 1 mm. Pull the
+  plate back firmly to open.
+- Cable exit 5 wide and 10 high in the middle of the back wall, open at the bottom: lay the cable in, then slide the
+  plate under it.
+- Assembly: pins and tile on the face, cup in, cable through the exit, plate in until it clicks.
+- Checks: no overlap of shell, plate, tile and cup. The plate dropped or pushed 0.5 further hits the shell.
+- Things to look at after printing:
+  - the pin pocket ceilings: they print tilted 25 degrees, about 10 mm2 each without support, and they carry the pin lugs
+  - the bridge over the plate slot (58 wide)
+  - how firm the click is, and the sliding fit (0.2 clearance)
+- Wall boxes (not built yet): there the plate is screwed to the bulkhead first and the shell slides down onto it, with
+  the slot in the top wall. The weight then keeps the shell on, and the click only stops it from lifting.
+
+![box2x2 sections](box2x2.png)
