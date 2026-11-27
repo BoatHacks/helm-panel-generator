@@ -6,7 +6,7 @@
 // y downwards (as in the layout file, column and row from 0 at the top left).
 
 export const SPEC = {
-  draft: '0.13',
+  draft: '0.14',
   U: 30,                // grid unit
   GAP: 0.4,             // between tiles
   TILE_T: 3.0,
@@ -30,7 +30,7 @@ export const SPEC = {
   BOX_WALL: 2.4,
   BOX_FRONT: 2.4,
   BOX_BASE: 3.0,
-  BOX_BOSS_R: 3.5,
+  BOX_EDGE: 3.5,        // kept clear at each end of a wall with a cable exit (rails, corners)
 };
 
 export const KNOB_SIZES = [[2, 2], [2, 3], [3, 2], [3, 3]];
@@ -225,6 +225,7 @@ function pickScrews(cands, rect, target) {
 
 /** Frame screws per frame piece. Returns { screws, problems }. */
 export function frameScrews(layout, pieces) {
+  if (layout.box) return { screws: [], problems: [] };    // the frame is part of the box shell (spec section 7)
   const all = screwCandidates(layout);
   const screws = [], problems = [];
   const ps = pieces && pieces.length ? pieces : [wholePiece(layout)];
@@ -346,15 +347,15 @@ export function boxSizes(layout) {
 
 /**
  * Room for a cable exit. `at` names a box wall as seen from the front (bottom, left, right, top), `-back` puts the
- * exit at the back edge of that wall, open through the base or back plate.
+ * exit at the back edge of that wall, open towards the edge where the plate slides in.
  * Table box: there is no top wall, and `bottom` is the back wall at the table, as on the tested 2x2 box
- * ("bottom-back", 5 x 10). Proposed reading, to agree with Tobi.
+ * ("bottom-back", 5 x 10), where the base slides in under the cable. Proposed reading, to agree with Tobi.
  */
 export function cableRoom(layout, at) {
   const b = boxSizes(layout);
   const { w: PW, h: PH } = panelSize(layout);
   const side = at.replace('-back', '');
-  const across = (side === 'left' || side === 'right' ? PH : PW) - 2 * SPEC.BEZEL - 2 * SPEC.BOX_BOSS_R - 4;
+  const across = (side === 'left' || side === 'right' ? PH : PW) - 2 * SPEC.BEZEL - 2 * SPEC.BOX_EDGE - 4;
   if (b.type === 'table') {
     if (side === 'top') return { len: 0, height: 0, none: 'a table box has no top wall' };
     if (side === 'bottom') return { len: across, height: b.back - SPEC.BOX_BASE - 4 };
@@ -431,7 +432,8 @@ export function validate(layout) {
   }
 
   const split = framePieces(layout);
-  if (!split.ok) err(`The frame does not fit the bed of ${layout.bed[0]} x ${layout.bed[1]} without a split through a device opening.`);
+  if (layout.box && (!split.ok || split.pieces.length > 1)) err(`A box shell is printed in one piece with its frame, so the panel must fit the bed of ${layout.bed[0]} x ${layout.bed[1]}.`);
+  else if (!split.ok) err(`The frame does not fit the bed of ${layout.bed[0]} x ${layout.bed[1]} without a split through a device opening.`);
   else {
     if (split.pieces.length > 1) warn(`The frame is split into ${split.pieces.length} pieces. The joint between pieces is still open (open point 5).`);
     const { problems } = frameScrews(layout, split.pieces);
@@ -548,7 +550,7 @@ export function partsList(layout) {
   });
   for (const [k, n] of tiles) add('print', 'tile ' + k.replace(/ m3$/, ''), n, 'face down');
   const split = framePieces(layout);
-  if (split.ok) {
+  if (split.ok && !layout.box) {
     split.pieces.forEach((p, i) => add('print', split.pieces.length > 1 ? `frame piece ${i + 1}, ${fmt(p.w)} x ${fmt(p.h)}` : `frame ${fmt(p.w)} x ${fmt(p.h)}`, 1, 'back down'));
   }
   const knobs = layout.elements.filter((e) => e.type === 'knob').length;
@@ -563,13 +565,11 @@ export function partsList(layout) {
   }
   const { screws } = frameScrews(layout, split.ok ? split.pieces : null);
   if (layout.box) {
-    if (screws.length) { add('buy', 'M3x6 screw (frame onto the box, from inside)', screws.length, ''); add('buy', 'M3 hex nut (frame)', screws.length, ''); }
-    add('print', layout.box.type === 'table' ? 'box shell' : 'box shell', 1, 'box face down');
-    add('print', layout.box.type === 'table' ? 'box base with back wall' : 'box back plate', 1, layout.box.type === 'table' ? 'base down' : 'flat');
-    if (layout.box.type === 'table') add('buy', 'M3x12 countersunk self-tapping screw (base into the bosses)', 4, '');
+    add('print', 'box shell with the frame', 1, 'standing on its open side, no supports');
+    add('print', layout.box.type === 'table' ? 'box base, slides in from the back and clicks' : 'box back plate, the shell slides down onto it', 1, 'flat side down');
     if (layout.box.type === 'wall') {
       const f = layout.box.fix;
-      add('buy', f === 'vhb' ? 'VHB adhesive pad for the back plate' : f === 'screws' ? 'small screws for the back plate, from the bulkhead' : 'strap or hose clamp', f === 'strap' ? 1 : 4, 'how the shell holds on the back plate is still open');
+      add('buy', f === 'vhb' ? 'VHB adhesive pad for the back plate' : f === 'screws' ? 'small screws for the back plate, from the bulkhead' : 'strap or hose clamp', f === 'strap' ? 1 : 4, '');
     }
   } else if (screws.length) {
     if (layout.mount === 'front') add('buy', 'countersunk 3 mm screw, head up to 6.0 (frame into the boat)', screws.length, 'length from the boat surface');

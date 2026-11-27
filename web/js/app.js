@@ -178,7 +178,6 @@ function bindForms() {
       const keep = l.box && l.box.cable;
       l.box = defaultBox(v);
       if (keep) l.box.cable = keep;
-      if (l.mount !== 'rear') { l.mount = 'rear'; toast('A box holds the frame with rear screws from inside, so the mount is now rear.'); }
     }
   }));
   numberField('f-angle', (v) => v >= 0 && v <= 60, (l, v) => { l.box.angle = v; });
@@ -350,6 +349,9 @@ function render() {
   setVal($('f-cols'), L.grid[0]); setVal($('f-rows'), L.grid[1]);
   setVal($('f-bedx'), L.bed[0]); setVal($('f-bedy'), L.bed[1]);
   pressToggle($('t-fixing'), L.fixing); pressToggle($('t-mount'), L.mount);
+  // with a box the frame is part of the shell, so there are no frame screws to choose
+  for (const btn of $('t-mount').querySelectorAll('button')) btn.disabled = !!L.box;
+  $('t-mount').title = L.box ? 'Not used with a box: the frame is part of the box shell.' : '';
 
   // box form
   const box = L.box;
@@ -481,8 +483,11 @@ function renderChecks(L, issues, errors) {
   if (!errors) {
     const split = framePieces(L);
     const { screws } = frameScrews(L, split.pieces);
-    lines.push({ text: `Frame in ${split.pieces.length} piece${split.pieces.length > 1 ? 's' : ''} for a ${L.bed[0]} x ${L.bed[1]} bed.`, s: ['OK', 'ok'] });
-    lines.push({ text: `${screws.length} ${L.mount} frame screws, spread to the edges.`, s: ['OK', 'ok'] });
+    if (L.box) lines.push({ text: 'Frame printed as part of the box shell, no frame screws.', s: ['OK', 'ok'] });
+    else {
+      lines.push({ text: `Frame in ${split.pieces.length} piece${split.pieces.length > 1 ? 's' : ''} for a ${L.bed[0]} x ${L.bed[1]} bed.`, s: ['OK', 'ok'] });
+      lines.push({ text: `${screws.length} ${L.mount} frame screws, spread to the edges.`, s: ['OK', 'ok'] });
+    }
     lines.push({ text: `The layout file passes the checks of spec draft ${SPEC.draft}, section 8.`, s: ['OK', 'ok'] });
   }
   const html = lines.map((l) => `<div class="ln"${l.el !== undefined ? ` data-el="${l.el}" title="Select this element"` : ''}><span class="m">${code(l.text)}</span><span class="s ${l.s[1]}">[ ${l.s[0]} ]</span></div>`).join('');

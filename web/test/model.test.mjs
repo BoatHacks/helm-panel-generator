@@ -53,8 +53,14 @@ test('front screws: none under a 2x2 knob, so a lone 2x2 knob needs rear', () =>
   assert.deepEqual(errors(a), []);
 });
 
+test('a box panel has no frame screws, and its shell must fit the bed in one piece', () => {
+  assert.deepEqual(m.frameScrews(knob2x2Box()).screws, []);
+  const big = Object.assign(knob2x2Box(), { bed: [70, 70] });
+  assert.ok(errors(big).some((e) => /box shell is printed in one piece/.test(e)));
+});
+
 test('rear nuts of a 2x2 knob sit 3.0 out from the bezel inner edge, as on the test piece', () => {
-  const s = m.frameScrews(knob2x2Box()).screws.map((x) => [x.x - 30, 30 - x.y]).sort();
+  const s = m.frameScrews(Object.assign(knob2x2Box(), { box: undefined })).screws.map((x) => [x.x - 30, 30 - x.y]).sort();
   assert.deepEqual(s, [[-33, 0], [0, -33], [0, 33], [33, 0]].sort());
 });
 
@@ -113,8 +119,8 @@ test('parts list counts pins, cups and screws', () => {
   assert.equal(get(/cup/).count, 1);
   assert.equal(get(/countersunk 3 mm/).count, 4);
   const q = m.partsList(knob2x2Box());
-  assert.equal(q.find((x) => /M3x12/.test(x.part)).count, 4);
-  assert.equal(q.find((x) => /M3x6/.test(x.part)).count, 4);
+  assert.ok(q.some((x) => /box shell with the frame/.test(x.part)));
+  assert.ok(!q.some((x) => /^frame|M3/.test(x.part)), 'a box has no frame print and no screws');
 });
 
 test('drilling template is 1:1 in mm with the device hole', () => {

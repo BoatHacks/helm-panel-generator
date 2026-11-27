@@ -1,6 +1,6 @@
 # Web app design
 
-Status: first version, 2026-11-27, for spec draft 0.13. Marks as in the spec: **[D]** decided, **[P]** proposed.
+Status: first version, 2026-11-27, for spec draft 0.14. Marks as in the spec: **[D]** decided, **[P]** proposed.
 
 ## 1. Purpose and scope
 
@@ -34,7 +34,8 @@ Desktop, three columns:
   Copy (to the first free place), Remove.
 - Undo and redo for every change (Ctrl+Z, Ctrl+Y), up to 200 steps.
 - Changing columns or rows never removes tiles. Tiles that leave the grid are shown red with an error.
-- **[P]** Choosing a box sets the mount to `rear`, because the frame is held from inside the box (spec section 7).
+- With a box the frame is part of the box shell (spec draft 0.14, section 7): no frame screws, the mount setting is
+  greyed out, and the panel must fit the bed in one piece.
 
 ## 4. Checks
 

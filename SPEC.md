@@ -1,8 +1,8 @@
 # helm-panel-generator: specification
 
-Status: draft 0.13, 2026-11-26. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
+Status: draft 0.14, 2026-11-27. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
 dropped, the frame screws sit under tiles or come from behind. Those screws are not tried yet. A 2x2 knob tile and frame,
-peg tiles and a 2x2 table box are designed for test prints. Sizes are in mm.
+peg tiles and a 2x2 table box (one-piece shell, sliding base) are designed for test prints. Sizes are in mm.
 
 Marks: **[D]** decided, **[P]** proposed, to be confirmed, **[T]** waits for a test print.
 
@@ -147,25 +147,30 @@ A box carries a panel where the boat surface should not be drilled or cut, for e
 
 - **[D]** The front wall of the box takes the place of the boat surface: device holes as in the drilling template, frame and
   tiles unchanged.
-- **[D]** Two parts: a shell and a back plate.
+- **[D]** Two parts: a shell and a back plate. The shell includes the frame and all walls, so a box panel has no frame
+  screws and `mount` does not apply. The tiles fix to it as usual.
 - **[D]** Wall box: the back plate is put on the bulkhead first, with adhesive pads (VHB), small screws, or a strap or hose
   clamp, chosen per layout.
 - **[D]** Table box: a wedge, the panel face tilted by `angle` from the horizontal. Angle 0 is a flat box lying on its back.
   The back plate is the base.
 - **[D]** Depth: a minimum from the deepest device and the cable bend, plus `extra_depth`. No mounts for boards inside.
-- **[D]** Cable exits: place and size per layout, for example 5 wide and 10 high at the bottom back. An exit at the back
-  edge is open downwards through the base, with a round top, so the cable is laid in before the base goes on.
+- **[D]** The back plate slides into the shell on dovetails and ends with a slight click. No screws.
+- **[P]** Table box: the base slides in from the back, through a slot along the bottom of the back wall, and ends flush
+  with it. Dovetails on both sides and the front edge, 2 in over the 3.0 plate, 0.2 clearance. Two sprung tongues near the
+  back carry a 0.6 nub each that clicks into a notch in the slot ceiling. A firm pull backwards opens it.
+- **[P]** Wall box: the shell slides down onto the plate from above, with the slot in the top wall. The weight keeps it
+  on, the click stops it lifting.
+- **[D]** Cable exits: place and size per layout, for example 5 wide and 10 high at the bottom back. An exit at the edge
+  where the plate goes in is open towards it, with a round top, so the cable is laid in before the plate slides under it.
 - **[P]** Outline as the panel (30 w + 16, corners radius 8), so the box sides run on into the bezel. Walls 2.4, front wall
-  2.4. The shell prints front down.
+  2.4.
+- **[P]** The shell prints standing on its open side, without supports: 45 degree fillets along the walls carry the
+  underside of the face. They stay outside the device openings and the cable room. The frame's pin pocket ceilings print
+  tilted by the box angle. **[T]**
 - **[P]** The cup reaches 16.4 behind the box front. Room for the cable bend: 15 behind the cup, to check with the real cable.
-- **[P]** The frame is fixed with `rear` screws through the front wall from inside (M3x6 into the nut pockets). They are
-  reached before the back plate goes on. On a table box the base carries the back wall, so the shell is open at the back and
-  bottom until then.
-- **[P]** Table box: 4 M3 screws from below through the base into bosses in the shell corners (2.6 pilot, the screw cuts its
-  thread). Wall box: how the shell holds on the back plate is open, slide-on rails with one hidden screw proposed.
 - **[T]** First test: a 2x2 knob table box at 25 degrees with a 5 x 10 cable exit at the bottom back. Footprint 68.9 x 76,
-  face centre 28.5 above the base, front edge 12.4, back edge 47.5 above the table. Shell 2.4 walls with four corner bosses,
-  base 3.0 with the back wall. A straight screwdriver reaches all four frame screws through the open back.
+  face centre 28.5 above the base, front edge 12.4 above the base (15.4 on the table), back edge 47.5 on the table. Shell
+  69 cm3, base 10 cm3.
 
 ## 8. Layout file
 
@@ -191,7 +196,7 @@ Column and row count from 0 at the top left.
 ```
 
 - `fixing`: `lock` or `m3` for the panel. An element may set `"fixing": "peg"` on a `lock` panel.
-- `mount`: `front` or `rear`.
+- `mount`: `front` or `rear`. Not used with a box.
 - `box` (optional): `type` `wall` or `table`. Wall: `fix` `vhb`, `screws` or `strap`. Table: `angle` in degrees.
   Both: `extra_depth`, `cable` exits with `at` (`bottom`, `left`, `right`, `top`, each with `-back` for the back edge) and `w` and `h`, or `d` for a round hole.
 - Cells without an element get no tile. The frame keeps its holes there.
@@ -201,7 +206,7 @@ The script stops with a clear message when:
 - elements overlap or leave the grid
 - a knob has a size other than the four above
 - a frame needs a split that would cut a device opening
-- `front` finds too few places for frame screws
+- `front` finds too few places for frame screws (panels without a box)
 - a box cable exit does not fit, or the angle is outside 0 to 60
 
 ## 9. Generator and output
@@ -210,7 +215,7 @@ The script stops with a clear message when:
 <FreeCAD python> generate.py layout.json out/
 ```
 
-- Files: one STL per different tile, the cup, the frame (or its pieces), pins, inlays where used, box shell and back plate, and `parts.txt` with
+- Files: one STL per different tile, the cup, the frame (or its pieces, or as part of the box shell), pins, inlays where used, box shell and back plate, and `parts.txt` with
   counts, screws and print orientation.
 - A drilling template for the boat (SVG, 1:1) with screw holes and device holes. **[P]**
 - Each element is one Python module with: its sizes, the tile cut, the frame cut, the boat hole, the extra parts.
@@ -237,7 +242,7 @@ Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later th
 6. Switch and socket parts.
 7. Room behind the boat surface: the cup needs about 16.4 there, plus the cable.
 8. Quarter-turn pin: vibration and wear. Fit, click, strength and ceiling sag are tested.
-9. Boxes: cable bend room, how a wall box shell holds on its back plate.
+9. Boxes: cable bend room, dovetail fit and click, pin pocket ceilings printed tilted.
 10. Light ring is uneven, with bright patches and a bright inner edge: BoatHacks/signalk-rotary-knob#18.
 
 ## 12. Licence
