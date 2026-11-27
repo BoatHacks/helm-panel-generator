@@ -1,0 +1,10 @@
+{
+  "name": "helm-panel-generator-web",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "serve": "node serve.mjs"
+  }
+}

@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" data-mode="day">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080a0c">
+<meta name="description" content="Lay out 3D-printable helm panels on a 30 mm grid and write the layout file for the generator.">
+<title>Helm panel generator</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+<script>
+  // theme before the first paint: ?mode=night, else the last choice, else day
+  (function () {
+    var q = new URLSearchParams(location.search).get('mode');
+    var m = q || (function () { try { return localStorage.getItem('hpg.mode'); } catch (e) { return null; } })();
+    document.documentElement.dataset.mode = m === 'night' ? 'night' : 'day';
+  })();
+</script>
+</head>
+<body>
+<noscript><p class="noscript">This editor needs JavaScript. The layout file format is described in SPEC.md, section 8.</p></noscript>
+
+<header class="top">
+  <h1>Helm panel generator</h1>
+  <div class="chrome">
+    <span id="status" class="status"><i class="dot"></i><span id="status-text">Checking</span></span>
+    <span class="mono age" id="size-chip">-</span>
+    <span class="mono" title="Spec draft this editor follows">Spec <span id="spec-draft"></span></span>
+    <div class="toggle small" role="group" aria-label="Day or night">
+      <button type="button" data-mode-btn="day">Day</button><button type="button" data-mode-btn="night">Night</button>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" aria-label="Sections">
+  <button type="button" data-tab="layout" aria-pressed="true">Layout</button>
+  <button type="button" data-tab="settings" aria-pressed="false">Settings</button>
+  <button type="button" data-tab="checks" aria-pressed="false">Checks <span class="count" id="tab-count"></span></button>
+  <button type="button" data-tab="files" aria-pressed="false">Files</button>
+</nav>
+
+<main class="page" id="page">
+  <!-- left: panel settings, elements, box -->
+  <div class="col col-left" data-pane="settings">
+    <section class="sk-card theme-teal" id="card-panel">
+      <p class="label">Panel</p>
+      <div class="field"><label class="f" for="f-name">Name</label><input id="f-name" type="text" autocomplete="off" spellcheck="false"></div>
+      <div class="pair">
+        <div class="field"><label class="f" for="f-cols">Columns</label><input id="f-cols" type="text" inputmode="numeric"></div>
+        <div class="field"><label class="f" for="f-rows">Rows</label><input id="f-rows" type="text" inputmode="numeric"></div>
+      </div>
+      <div class="field"><span class="f">Tile fixing</span>
+        <div class="toggle" role="group" aria-label="Tile fixing" id="t-fixing">
+          <button type="button" data-v="lock" title="Printed quarter-turn pin">Lock pin</button><button type="button" data-v="m3" title="Countersunk M3x8 with hex nut">M3</button>
+        </div></div>
+      <div class="field"><span class="f">Frame mount</span>
+        <div class="toggle" role="group" aria-label="Frame mount" id="t-mount">
+          <button type="button" data-v="front" title="Countersunk screws under tiles">Front</button><button type="button" data-v="rear" title="M3 from behind into nut pockets">Rear</button>
+        </div></div>
+      <div class="pair">
+        <div class="field"><label class="f" for="f-bedx">Bed X</label><input id="f-bedx" type="text" inputmode="decimal"></div>
+        <div class="field"><label class="f" for="f-bedy">Bed Y</label><input id="f-bedy" type="text" inputmode="decimal"></div>
+      </div>
+    </section>
+
+    <section class="sk-card theme-teal" id="card-box">
+      <p class="label">Box</p>
+      <div class="field">
+        <div class="toggle" role="group" aria-label="Box" id="t-box">
+          <button type="button" data-v="none">None</button><button type="button" data-v="wall">Wall</button><button type="button" data-v="table">Table</button>
+        </div></div>
+      <div id="box-fields">
+        <div class="field" id="fw-angle"><label class="f" for="f-angle">Angle from the table, degrees</label><input id="f-angle" type="text" inputmode="decimal"></div>
+        <div class="field" id="fw-fix"><label class="f" for="f-fix">Fixed to the bulkhead with</label>
+          <select id="f-fix"><option value="vhb">VHB pads</option><option value="screws">Small screws</option><option value="strap">Strap or hose clamp</option></select></div>
+        <div class="field"><label class="f" for="f-extra">Extra depth</label><input id="f-extra" type="text" inputmode="decimal"></div>
+        <div class="field"><span class="f">Cable exits</span><div id="cables"></div>
+          <button type="button" class="btn slim" id="add-cable">Add exit</button></div>
+        <svg id="box-view" class="box-view" role="img" aria-label="Box seen from the side"></svg>
+      </div>
+    </section>
+  </div>
+
+  <!-- centre: the editor -->
+  <div class="col col-mid" data-pane="layout">
+    <section class="sk-card theme-teal palette-card">
+      <p class="label">Add</p>
+      <div class="palette" id="palette"></div>
+      <div class="blank-size" id="blank-size" hidden>
+        <label class="f" for="f-bw">Blank</label>
+        <input id="f-bw" type="text" inputmode="numeric" aria-label="Blank width in units"><span class="x">x</span>
+        <input id="f-bh" type="text" inputmode="numeric" aria-label="Blank height in units">
+      </div>
+      <p class="hint" id="hint"></p>
+    </section>
+
+    <section class="sk-card theme-teal editor-card">
+      <div class="toolbar">
+        <div class="toggle small" role="group" aria-label="View">
+          <button type="button" data-view="2d" aria-pressed="true">2D</button><button type="button" data-view="3d" aria-pressed="false">3D</button>
+        </div>
+        <div class="toggle small" role="group" aria-label="Show" id="t-layers">
+          <button type="button" data-layer="screws" aria-pressed="true" title="Frame screws">Screws</button><button type="button" data-layer="pins" aria-pressed="true" title="Pins and pegs">Pins</button>
+        </div>
+        <span class="grow"></span>
+        <button type="button" class="btn slim" id="undo" title="Undo (Ctrl+Z)">Undo</button>
+        <button type="button" class="btn slim" id="redo" title="Redo (Ctrl+Y)">Redo</button>
+      </div>
+      <div class="stage" id="stage">
+        <svg id="editor" class="editor" role="application" aria-label="Panel layout. Arrow keys move the selected element, Delete removes it."></svg>
+        <div id="view3d" class="view3d" hidden></div>
+      </div>
+      <div class="legend mono" id="legend"></div>
+    </section>
+
+    <section class="sk-card theme-teal" id="card-sel" hidden>
+      <p class="label" id="sel-title">Selected</p>
+      <div class="sel-grid">
+        <div class="field"><span class="f">Place</span><div class="mono big" id="sel-at">-</div></div>
+        <div class="field"><span class="f">Size</span><div class="mono big" id="sel-size">-</div></div>
+      </div>
+      <div class="field" id="sw-peg"><span class="f">Tile fixing</span>
+        <div class="toggle" role="group" aria-label="Tile fixing of this tile" id="t-peg">
+          <button type="button" data-v="pin">Panel default</button><button type="button" data-v="peg" title="Plain pegs, comes off without a tool">Peg</button>
+        </div></div>
+      <div id="sw-label">
+        <div class="field"><label class="f" for="f-label">Label</label><input id="f-label" type="text" autocomplete="off" spellcheck="false" placeholder="no label"></div>
+        <div class="field"><span class="f">Label style</span>
+          <div class="toggle" role="group" aria-label="Label style" id="t-lstyle">
+            <button type="button" data-v="engraved">Engraved</button><button type="button" data-v="inlay" title="Flush, second colour">Inlay</button>
+          </div></div>
+      </div>
+      <div class="row">
+        <button type="button" class="btn" id="sel-turn">Turn</button>
+        <button type="button" class="btn" id="sel-dup">Copy</button>
+        <button type="button" class="btn danger" id="sel-del">Remove</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- right: checks, parts, files -->
+  <div class="col col-right">
+    <section class="sk-card theme-green" id="card-checks" data-pane="checks">
+      <p class="label">Checks</p>
+      <div class="console" id="checks"></div>
+    </section>
+    <section class="sk-card theme-teal" data-pane="checks">
+      <p class="label">Sizes</p>
+      <table class="kv" id="sizes"></table>
+    </section>
+    <section class="sk-card theme-teal" data-pane="files">
+      <p class="label">Parts</p>
+      <table class="kv parts" id="parts"></table>
+    </section>
+    <section class="sk-card theme-teal" data-pane="files">
+      <p class="label">Files</p>
+      <div class="files">
+        <button type="button" class="btn" id="dl-layout">layout.json</button>
+        <button type="button" class="btn" id="dl-parts">parts.txt</button>
+        <button type="button" class="btn" id="dl-template">Drilling template</button>
+        <button type="button" class="btn" id="copy-link">Copy link</button>
+        <label class="btn file-btn">Open layout<input type="file" id="open-file" accept=".json,application/json"></label>
+        <button type="button" class="btn danger" id="reset">New panel</button>
+      </div>
+      <p class="sub">STL files come from the generator: <span class="mono">&lt;FreeCAD python&gt; generate.py layout.json out/</span></p>
+      <details class="json"><summary>Layout file</summary><pre class="mono" id="json"></pre></details>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<footer class="foot">
+  <span>BoatHacks helm-panel-generator. Code Apache 2.0, models CC BY-SA 4.0. three.js MIT.</span>
+  <span>Nothing leaves this page: layouts are kept in this browser.</span>
+</footer>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
