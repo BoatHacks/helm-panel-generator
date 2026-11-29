@@ -9,7 +9,7 @@ Status: first version, 2026-11-27, for spec draft 0.15. Marks as in the spec: **
 - **[P]** Version 1: editor, checks, 2D and 3D view, parts list, drilling template, open and save. No account, no server,
   nothing sent anywhere.
 - **[P]** Later: STL files in the browser (section 6), switches and sockets once spec section 6 has real parts.
-- The spec still lists the web editor as "not in scope for now" (sections 1 and 10). To change when this design is agreed.
+- Online at https://boathacks.github.io/helm-panel-generator/, published by the Pages workflow on every push to `web/`.
 
 ## 2. Screens
 
@@ -116,5 +116,4 @@ Follows the BoatHacks `signalk-visuals` guideline, without its tech stack and li
    the base plate, 47.5 includes it. Above the table the front edge is 15.4.
 3. **Label style names.** The app uses `engraved` and `inlay` (flush in a second colour). OK?
 4. **Labels on knob tiles.** Allowed with a note, drawn at the bottom edge. A 2x2 knob tile has no room for one.
-5. **GitHub Pages on a private repository** needs a paid plan, or the repository made public.
-6. Should the editor go into the spec as section 13, and sections 1 and 10 drop "web editor not in scope"?
+5. Should the editor get its own spec section 13, or is this file enough?

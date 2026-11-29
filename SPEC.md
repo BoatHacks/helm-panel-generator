@@ -14,7 +14,8 @@ below deck.
 
 A panel can also sit on a printed box (section 7), for places that should not be cut.
 
-Not in scope for now: web editor, gauges and displays, outdoor use.
+Not in scope for now: gauges and displays, outdoor use. The layout editor in `web/` writes the layout file of section 8,
+online at https://boathacks.github.io/helm-panel-generator/ (design in `web/DESIGN.md`).
 
 ## 2. Grid and tiles
 
@@ -257,7 +258,7 @@ The script stops with a clear message when:
 3. **[P]** Done when the example prints without supports, goes together with both kinds of fixing, and a knob holds while it is
    pressed, turned and pulled.
 
-Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later the web editor.
+Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later STL files in the web editor.
 
 ## 11. Open points
 
