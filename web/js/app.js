@@ -2,7 +2,7 @@
 // helm-panel-generator editor: state, history, forms and files. Everything stays in this browser.
 import {
   SPEC, KNOB_SIZES, CABLE_AT, defaultLayout, defaultBox, clone, validate, toJSON, toFileObject, parseLayout,
-  panelSize, framePieces, frameScrews, boxSizes, partsList, partsText, canPlace, fmt, MAX_GRID,
+  panelSize, framePieces, frameScrews, boxSizes, railPlace, partsList, partsText, canPlace, fmt, MAX_GRID,
 } from './model.js';
 import { drillingTemplate } from './template.js';
 import { createEditor, paletteIcon } from './editor.js';
@@ -175,14 +175,26 @@ function bindForms() {
   onToggle($('t-box'), (v) => change((l) => {
     if (v === 'none') delete l.box;
     else if (!l.box || l.box.type !== v) {
-      const keep = l.box && l.box.cable;
+      const keep = l.box && l.box.cable, rail = l.box && l.box.rail;
       l.box = defaultBox(v);
       if (keep) l.box.cable = keep;
+      if (rail) { l.box.rail = rail; delete l.box.fix; }
     }
   }));
   numberField('f-angle', (v) => v >= 0 && v <= 60, (l, v) => { l.box.angle = v; });
   numberField('f-extra', (v) => v >= 0 && v <= 200, (l, v) => { l.box.extra_depth = v; });
   $('f-fix').addEventListener('change', (ev) => change((l) => { l.box.fix = ev.target.value; }));
+  onToggle($('t-rail'), (v) => change((l) => {
+    if (v === 'none') {
+      delete l.box.rail;
+      if (l.box.type === 'wall' && !l.box.fix) l.box.fix = 'vhb';
+    } else {
+      l.box.rail = Object.assign({ d: 25, angle: 0 }, l.box.rail, { on: v });
+      if (l.box.type === 'wall') delete l.box.fix;     // the clamp holds a wall box, no other fixing
+    }
+  }));
+  $('f-rail-d').addEventListener('change', (ev) => change((l) => { l.box.rail.d = Number(ev.target.value); }));
+  numberField('f-rail-angle', (v) => v >= 0 && v < 180, (l, v) => { l.box.rail.angle = v; });
   $('add-cable').addEventListener('click', () => change((l) => { (l.box.cable = l.box.cable || []).push({ at: 'bottom-back', w: 5, h: 10 }); }));
 
   // selected element
@@ -359,7 +371,21 @@ function render() {
   $('box-fields').hidden = !box;
   if (box) {
     $('fw-angle').hidden = box.type !== 'table';
-    $('fw-fix').hidden = box.type !== 'wall';
+    $('fw-fix').hidden = box.type !== 'wall' || !!box.rail;
+    const rail = box.rail;
+    pressToggle($('t-rail'), rail ? rail.on : 'none');
+    $('rail-back').textContent = box.type === 'table' ? 'Back wall' : 'Back';
+    $('rail-bottom').textContent = box.type === 'table' ? 'Base' : 'Bottom';
+    $('rail-fields').hidden = !rail;
+    if (rail) {
+      const sel = $('f-rail-d');
+      if (![...sel.options].some((o) => Number(o.value) === rail.d)) {
+        const o = document.createElement('option'); o.value = String(rail.d); o.textContent = `${rail.d} mm (from the file)`; sel.append(o);
+      }
+      if (document.activeElement !== sel) sel.value = String(rail.d);
+      setVal($('f-rail-angle'), rail.angle || 0);
+      $('rail-90').textContent = rail.on === 'bottom' ? (box.type === 'table' ? 'front to back' : 'out from the bulkhead') : 'up and down';
+    }
     if (box.type === 'table') setVal($('f-angle'), box.angle);
     if (box.type === 'wall' && document.activeElement !== $('f-fix')) $('f-fix').value = box.fix;
     setVal($('f-extra'), box.extra_depth || 0);
@@ -488,6 +514,8 @@ function renderChecks(L, issues, errors) {
       lines.push({ text: `Frame in ${split.pieces.length} piece${split.pieces.length > 1 ? 's' : ''} for a ${L.bed[0]} x ${L.bed[1]} bed.`, s: ['OK', 'ok'] });
       lines.push({ text: `${screws.length} ${L.mount} frame screws, spread to the edges.`, s: ['OK', 'ok'] });
     }
+    const rp = L.box && railPlace(L);
+    if (rp) lines.push({ text: `Rail clamp for a ${rp.clamp.d} pipe on ${rp.face}, pipe at ${rp.angle}°, fits.`, s: ['OK', 'ok'] });
     lines.push({ text: `The layout file passes the checks of spec draft ${SPEC.draft}, section 8.`, s: ['OK', 'ok'] });
   }
   const html = lines.map((l) => `<div class="ln"${l.el !== undefined ? ` data-el="${l.el}" title="Select this element"` : ''}><span class="m">${code(l.text)}</span><span class="s ${l.s[1]}">[ ${l.s[0]} ]</span></div>`).join('');
@@ -516,7 +544,12 @@ function renderSizes(L, errors) {
       rows.push(['Face centre above the table', fmt(b.centre)]);
     } else if (b) {
       rows.push(['Box', `${fmt(b.width)} x ${fmt(b.height)}, ${fmt(b.depth)} deep`]);
-      rows.push(['Bulkhead to the tile face', fmt(b.total)]);
+      rows.push(L.box.rail ?['Back plate to the tile face', fmt(b.total)] : ['Bulkhead to the tile face', fmt(b.total)]);
+    }
+    const rp = b && railPlace(L);
+    if (rp) {
+      rows.push(['Rail clamp on the box', `${fmt(rp.exU)} x ${fmt(rp.exV)}, ${fmt(rp.clamp.stack)} high`]);
+      rows.push(['Pipe axis out from the box', fmt(rp.clamp.axis)]);
     }
   }
   const html = kvRows(rows);

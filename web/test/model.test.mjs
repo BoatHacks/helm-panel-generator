@@ -97,6 +97,32 @@ test('box angle and cable exits are checked', () => {
   assert.ok(errors(c).some((e) => /no top wall/.test(e)));
 });
 
+test('rail clamp: sizes, where it fits, and the parts it adds', () => {
+  const c = m.railClamp(25);
+  assert.equal(c.width, 47);
+  assert.equal(c.axis, 19.5);
+  assert.equal(c.bolt, 45);
+  const a = knob2x2Box(); a.box.rail = { d: 25, on: 'bottom', angle: 0 };
+  assert.deepEqual(errors(a), []);
+  const q = m.partsList(a);
+  assert.ok(q.some((x) => /rail clamp saddle for a 25 pipe/.test(x.part)));
+  assert.equal(q.find((x) => /M5x45 hex bolt/.test(x.part)).count, 2);
+  assert.deepEqual(JSON.parse(m.toJSON(a)).box.rail, { d: 25, on: 'bottom', angle: 0 });
+  // 2x2 table box: the back wall above the 10 high cable exit is too low for the saddle
+  const b = knob2x2Box(); b.box.rail = { d: 22, on: 'back', angle: 90 };
+  assert.ok(errors(b).some((e) => /needs 44 x 30 on the back wall.*next to the cable exit.*It fits at no angle/.test(e)));
+  b.box.cable[0].at = 'left-back';
+  assert.deepEqual(errors(b), []);
+  // a wall box on a clamp has no other fixing
+  const w = Object.assign(knob2x2Box(), { box: Object.assign(m.defaultBox('wall'), { rail: { d: 38, on: 'back', angle: 30 } }) });
+  assert.ok(errors(w).some((e) => /on a rail clamp has no `fix`/.test(e)));
+  delete w.box.fix;
+  assert.deepEqual(errors(w), []);
+  assert.ok(!m.partsList(w).some((x) => /VHB/.test(x.part)));
+  w.box.rail.d = 32;
+  assert.ok(m.validate(w).some((x) => x.level === 'warn' && /not one of the standard pipe sizes/.test(x.text)));
+});
+
 test('frames larger than the bed split along grid lines that miss every knob', () => {
   const l = Object.assign(L(), { grid: [7, 3], elements: [{ type: 'knob', at: [0, 0], size: [2, 2] }, { type: 'knob', at: [4, 0], size: [2, 3] }] });
   const s = m.framePieces(l);

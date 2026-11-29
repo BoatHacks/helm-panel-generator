@@ -76,6 +76,15 @@
         <div class="field" id="fw-angle"><label class="f" for="f-angle">Angle from the table, degrees</label><input id="f-angle" type="text" inputmode="decimal"></div>
         <div class="field" id="fw-fix"><label class="f" for="f-fix">Fixed to the bulkhead with</label>
           <select id="f-fix"><option value="vhb">VHB pads</option><option value="screws">Small screws</option><option value="strap">Strap or hose clamp</option></select></div>
+        <div class="field"><span class="f">Rail clamp</span>
+          <div class="toggle" role="group" aria-label="Rail clamp" id="t-rail">
+            <button type="button" data-v="none">None</button><button type="button" data-v="back" id="rail-back">Back</button><button type="button" data-v="bottom" id="rail-bottom">Bottom</button>
+          </div></div>
+        <div id="rail-fields">
+          <div class="field"><label class="f" for="f-rail-d">Pipe diameter</label>
+            <select id="f-rail-d"><option value="22">22 mm</option><option value="25">25 mm</option><option value="38">38 mm</option></select></div>
+          <div class="field"><label class="f" for="f-rail-angle">Pipe angle, degrees (0 side to side, 90 <span id="rail-90">up and down</span>)</label><input id="f-rail-angle" type="text" inputmode="decimal"></div>
+        </div>
         <div class="field"><label class="f" for="f-extra">Extra depth</label><input id="f-extra" type="text" inputmode="decimal"></div>
         <div class="field"><span class="f">Cable exits</span><div id="cables"></div>
           <button type="button" class="btn slim" id="add-cable">Add exit</button></div>

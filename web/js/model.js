@@ -6,7 +6,7 @@
 // y downwards (as in the layout file, column and row from 0 at the top left).
 
 export const SPEC = {
-  draft: '0.14',
+  draft: '0.15',
   U: 30,                // grid unit
   GAP: 0.4,             // between tiles
   TILE_T: 3.0,
@@ -31,6 +31,17 @@ export const SPEC = {
   BOX_FRONT: 2.4,
   BOX_BASE: 3.0,
   BOX_EDGE: 3.5,        // kept clear at each end of a wall with a cable exit (rails, corners)
+  // rail clamp (spec section 7): printed saddle on the box and a printed cap, 2 M5 bolts across the pipe
+  RAIL_D: [22, 25, 38], // standard pipe sizes
+  RAIL_D_MIN: 16, RAIL_D_MAX: 40,
+  RAIL_RUBBER: 1.0,     // rubber strip in the groove, all round
+  RAIL_LEN: 30,         // saddle and cap along the pipe
+  RAIL_BOLT: 5,         // M5 bolt centre out from the groove edge
+  RAIL_SIDE: 5,         // plastic outside the bolt
+  RAIL_UNDER: 6,        // saddle under the groove, holds the M4 nuts for the screws from the box
+  RAIL_CAP: 5,          // cap over the groove
+  RAIL_GAP: 2,          // between saddle and cap, so the bolts pull the clamp tight
+  RAIL_KEEP: 2,         // kept clear around the saddle on the box
 };
 
 export const KNOB_SIZES = [[2, 2], [2, 3], [3, 2], [3, 3]];
@@ -46,7 +57,8 @@ export const MAX_GRID = 24;
 
 const TOP_KEYS = ['format', 'name', 'grid', 'fixing', 'mount', 'bed', 'elements', 'box'];
 const EL_KEYS = ['type', 'at', 'size', 'label', 'fixing'];
-const BOX_KEYS = ['type', 'angle', 'fix', 'extra_depth', 'cable'];
+const BOX_KEYS = ['type', 'angle', 'fix', 'extra_depth', 'cable', 'rail'];
+export const RAIL_ON = ['back', 'bottom'];
 
 export function defaultLayout() {
   return {
@@ -364,6 +376,73 @@ export function cableRoom(layout, at) {
   return { len: across, height: b.depth - SPEC.BOX_FRONT - SPEC.BOX_BASE - 2 };
 }
 
+/** Sizes of the rail clamp for a pipe of diameter d. */
+export function railClamp(d) {
+  const r = d / 2 + SPEC.RAIL_RUBBER;                          // groove radius
+  const width = 2 * (r + SPEC.RAIL_BOLT + SPEC.RAIL_SIDE);     // across the pipe
+  const axis = SPEC.RAIL_UNDER + r;                            // pipe axis out from the box
+  const stack = SPEC.RAIL_UNDER + 2 * r + SPEC.RAIL_CAP;       // saddle, gap and cap
+  // hex head sunk 3.5 into the saddle underside, nyloc nut and washer on the cap, rounded up to 5
+  const bolt = Math.ceil((stack - 3.5 + 6) / 5) * 5;
+  return { d, r, length: SPEC.RAIL_LEN, width, axis, stack, bolt, bolts: [-(r + SPEC.RAIL_BOLT), r + SPEC.RAIL_BOLT] };
+}
+
+/** Names of the box faces a rail clamp can go on, as seen by the user. */
+export function railFaceName(type, on) {
+  if (type === 'table') return on === 'bottom' ? 'the base' : 'the back wall';
+  return on === 'bottom' ? 'the bottom wall' : 'the back plate';
+}
+
+/**
+ * Where the rail clamp sits. Face coordinates: u across the box (as the panel width, from the centre), v along the face.
+ * Wall box back plate: v up from the panel centre. Wall box bottom wall: v out from the bulkhead.
+ * Table box base: v to the back from the box centre. Table box back wall: v up from the base.
+ * The pipe runs at `angle` from u towards v, counter-clockwise seen from outside: 0 side to side, 90 up and down
+ * (front to back under a table box).
+ * The saddle sits in the middle across, and in the middle of the free part along the face, past any cable exit
+ * in that face. Returns the face, the saddle extent and whether it fits.
+ */
+export function railPlace(layout) {
+  const box = layout.box, rail = box && box.rail;
+  if (!rail) return null;
+  const b = boxSizes(layout);
+  const { w: PW, h: PH } = panelSize(layout);
+  const c = railClamp(rail.d);
+  const keep = SPEC.RAIL_KEEP, W = SPEC.BOX_WALL, R = SPEC.BEZEL;
+  let uHalf, v0, v1;
+  const exits = (box.cable || []).filter((x) => x && typeof x.at === 'string' && x.at.replace('-back', '') === 'bottom');
+  const exitTop = exits.reduce((m, x) => Math.max(m, x.d !== undefined ? x.d : x.h || 0), 0);
+  if (b.type === 'table') {
+    if (rail.on === 'bottom') { uHalf = PW / 2 - 9 - keep; v0 = -b.depth / 2 + 6; v1 = b.depth / 2 - keep; }
+    else { uHalf = PW / 2 - R - keep; v0 = exitTop ? exitTop + keep : keep; v1 = b.back - SPEC.BOX_BASE - 4; }
+  } else if (rail.on === 'bottom') {
+    uHalf = PW / 2 - R - keep; v0 = (exitTop ? exitTop : SPEC.BOX_BASE) + keep; v1 = b.depth - keep;
+  } else {
+    uHalf = PW / 2 - W - keep; v0 = -PH / 2 + W + keep; v1 = PH / 2 - W - keep;
+  }
+  const a = (rail.angle || 0) * Math.PI / 180, ca = Math.abs(Math.cos(a)), sa = Math.abs(Math.sin(a));
+  const exU = c.length * ca + c.width * sa, exV = c.length * sa + c.width * ca;
+  const room = [2 * uHalf, v1 - v0];
+  return {
+    face: railFaceName(b.type, rail.on), on: rail.on, angle: rail.angle || 0, clamp: c,
+    u: 0, v: (v0 + v1) / 2, exU, exV, room,
+    fits: exU <= room[0] + 1e-9 && exV <= room[1] + 1e-9, blockedBy: exitTop ? exits.length : 0,
+  };
+}
+
+/** Pipe angles at which the rail clamp fits, as ranges like "0 to 20". */
+export function railAngles(layout) {
+  const l = clone(layout), ranges = [];
+  let start = null;
+  for (let a = 0; a <= 180; a++) {
+    l.box.rail.angle = a % 180;
+    const fits = a < 180 && railPlace(l).fits;
+    if (fits && start === null) start = a;
+    if (!fits && start !== null) { ranges.push(start === a - 1 ? String(start) : `${start} to ${a - 1}`); start = null; }
+  }
+  return ranges;
+}
+
 // ---------- validation (spec section 8) ----------
 
 /**
@@ -450,8 +529,23 @@ export function validate(layout) {
       if (!isNum(b.angle) || b.angle < 0 || b.angle > 60) err('Box: the angle must be from 0 to 60 degrees.');
       if (b.fix !== undefined) err('Box: `fix` is for wall boxes.');
     } else {
-      if (!WALL_FIX.includes(b.fix)) err('Box: a wall box is fixed with vhb, screws or strap.');
+      if (b.rail !== undefined && b.fix !== undefined) err('Box: a wall box on a rail clamp has no `fix`.');
+      else if (b.rail === undefined && !WALL_FIX.includes(b.fix)) err('Box: a wall box is fixed with vhb, screws or strap, or has a `rail` clamp.');
       if (b.angle !== undefined) err('Box: `angle` is for table boxes.');
+    }
+    let railOk = false;
+    if (b.rail !== undefined) {
+      const r = b.rail;
+      if (!r || typeof r !== 'object' || Array.isArray(r)) err('Box: `rail` must be an object.');
+      else {
+        const before = out.length;
+        for (const k of Object.keys(r)) if (!['d', 'on', 'angle'].includes(k)) err(`Rail clamp: unknown setting \`${k}\`.`);
+        if (!isNum(r.d) || r.d < SPEC.RAIL_D_MIN || r.d > SPEC.RAIL_D_MAX) err(`Rail clamp: the pipe diameter \`d\` must be from ${SPEC.RAIL_D_MIN} to ${SPEC.RAIL_D_MAX}.`);
+        if (!RAIL_ON.includes(r.on)) err('Rail clamp: `on` is back or bottom.');
+        if (r.angle !== undefined && (!isNum(r.angle) || r.angle < 0 || r.angle >= 180)) err('Rail clamp: the pipe `angle` must be from 0 to under 180 degrees.');
+        railOk = out.length === before;
+        if (railOk && !SPEC.RAIL_D.includes(r.d)) warn(`Rail clamp: ${r.d} is not one of the standard pipe sizes (${SPEC.RAIL_D.join(', ')}). Measure the pipe.`);
+      }
     }
     if (b.extra_depth !== undefined && (!isNum(b.extra_depth) || b.extra_depth < 0 || b.extra_depth > 200)) err('Box: `extra_depth` must be from 0 to 200.');
     if (b.cable !== undefined) {
@@ -472,6 +566,17 @@ export function validate(layout) {
         });
       }
     }
+    if (railOk && !out.some((m) => m.level === 'error')) {
+      const p = railPlace(layout);
+      if (!p.fits) {
+        const ok = railAngles(layout);
+        err(`Rail clamp: the saddle for a ${b.rail.d} pipe at ${p.angle}° needs ${fmt(p.exU)} x ${fmt(p.exV)} on ${p.face}, there is room for ${fmt(Math.max(p.room[0], 0))} x ${fmt(Math.max(p.room[1], 0))}`
+          + (p.blockedBy ? ' next to the cable exit' : '') + '. '
+          + (ok.length ? `It fits at ${ok.join(', ')} degrees.` : 'It fits at no angle there.')
+          + (p.blockedBy ? ' Moving the cable exit to a side wall gives more room.' : '')
+          + ((b.type === 'wall') === (b.rail.on === 'bottom') ? ' More `extra_depth` makes this face larger too.' : ''));
+      }
+    }
     if (b.type === 'table' && b.angle > 45) warn('Box: above 45 degrees the panel leans back a lot, check that it does not tip when the knob is pressed.');
   }
   return out;
@@ -490,9 +595,10 @@ export function toFileObject(layout) {
   });
   if (layout.box) {
     const b = layout.box, x = { type: b.type };
-    if (b.type === 'table') x.angle = b.angle; else x.fix = b.fix;
+    if (b.type === 'table') x.angle = b.angle; else if (!b.rail) x.fix = b.fix;
     x.extra_depth = b.extra_depth || 0;
     if (b.cable && b.cable.length) x.cable = b.cable.map((c) => (c.d !== undefined ? { at: c.at, d: c.d } : { at: c.at, w: c.w, h: c.h }));
+    if (b.rail) x.rail = { d: b.rail.d, on: b.rail.on, angle: b.rail.angle || 0 };
     o.box = x;
   }
   return o;
@@ -567,7 +673,18 @@ export function partsList(layout) {
   if (layout.box) {
     add('print', 'box shell with the frame', 1, 'standing on its open side, no supports');
     add('print', layout.box.type === 'table' ? 'box base, slides in from the back and clicks' : 'box back plate, the shell slides down onto it', 1, 'flat side down');
-    if (layout.box.type === 'wall') {
+    const rail = layout.box.rail;
+    if (rail) {
+      const c = railClamp(rail.d);
+      const face = railFaceName(layout.box.type, rail.on);
+      add('print', `rail clamp saddle for a ${rail.d} pipe`, 1, 'flat side down, groove up');
+      add('print', `rail clamp cap for a ${rail.d} pipe`, 1, 'flat side down, groove up');
+      add('buy', `M5x${c.bolt} hex bolt (clamp, head sunk in the saddle)`, 2, '');
+      add('buy', 'M5 nyloc nut and washer (clamp, on the cap)', 2, '');
+      add('buy', `M4x8 countersunk screw (saddle onto ${face}, from inside)`, 2, '');
+      add('buy', 'M4 hex nut (in the saddle)', 2, '');
+      add('buy', `rubber strip 1 thick, ${SPEC.RAIL_LEN} wide (in the clamp)`, 1, `about ${Math.ceil(Math.PI * rail.d + 10)} long`);
+    } else if (layout.box.type === 'wall') {
       const f = layout.box.fix;
       add('buy', f === 'vhb' ? 'VHB adhesive pad for the back plate' : f === 'screws' ? 'small screws for the back plate, from the bulkhead' : 'strap or hose clamp', f === 'strap' ? 1 : 4, '');
     }

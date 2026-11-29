@@ -13,6 +13,7 @@ in the address after `#`.
 - Panel settings: name, columns and rows, tile fixing (lock pin or M3), frame mount (front or rear), printer bed.
 - Per tile: peg instead of pins, label (engraved or inlay).
 - Box: none, wall (VHB, screws or strap) or table (angle 0 to 60), extra depth and cable exits, with a side view.
+  Optional rail clamp for a 22, 25 or 38 pipe on the back or the bottom of the box, at any pipe angle.
 - Checks as the generator makes them: overlap, grid, knob sizes, peg on `m3`, too few places for frame screws,
   a split through a device opening, box angle and cable exits. Notes for two knobs side by side and split frames.
 - The frame drawn as it would be made: bezel, pins, frame screws (`front` under tiles or `rear` nut pockets),

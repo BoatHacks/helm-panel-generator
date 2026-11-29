@@ -3,7 +3,7 @@
 // nut pockets, and the knob above the face is only a stand-in. The STL files come from the generator.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import { SPEC, panelSize, elementRect, pinCentres, boxSizes } from './model.js';
+import { SPEC, panelSize, elementRect, pinCentres, boxSizes, railPlace } from './model.js';
 
 const PANEL = SPEC.TILE_T + SPEC.FRAME_T;
 
@@ -234,18 +234,48 @@ export function createPreview(container) {
     const outline = outlinePoints(PW / 2, PH / 2, SPEC.BEZEL, 8);
     const boxMat = mat(col.box);
     const groundMat = mat(col.ground, { roughness: 1 });
+    const rail = box ? railPlace(layout) : null;
+    let face = null;                     // where the rail clamp sits: centre, across, along and outward directions
     if (box && box.type === 'table') {
       content.add(new THREE.Mesh(loftPrism(outline, (x, y) => world(x, y, 0), (x, y) => { const p = world(x, y, 0); return [p[0], p[1], -SPEC.BOX_BASE]; }), boxMat));
-      const table = new THREE.Mesh(new THREE.BoxGeometry(PH * 3, PW * 3, 2), groundMat);
-      table.position.set(0, 0, -SPEC.BOX_BASE - 1);
-      content.add(table);
+      if (rail) {
+        face = rail.on === 'bottom'
+          ? { c: [rail.v, 0, -SPEC.BOX_BASE], u: [0, 1, 0], v: [1, 0, 0], n: [0, 0, -1] }
+          : { c: [box.depth / 2, 0, rail.v], u: [0, 1, 0], v: [0, 0, 1], n: [1, 0, 0] };
+      } else {
+        const table = new THREE.Mesh(new THREE.BoxGeometry(PH * 3, PW * 3, 2), groundMat);
+        table.position.set(0, 0, -SPEC.BOX_BASE - 1);
+        content.add(table);
+      }
     } else {
       const D = box ? box.depth : 0;
       if (box) content.add(new THREE.Mesh(loftPrism(outline, (x, y) => world(x, y, 0), (x, y) => world(x, y, -D)), boxMat));
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(4, PW + 120, PH + 100), groundMat);
-      const c = world(0, 0, -D - 2);
-      wall.position.set(c[0], c[1], c[2]);
-      content.add(wall);
+      if (rail) {
+        face = rail.on === 'bottom'
+          ? { c: [D - rail.v, 0, cz - PH / 2], u: [0, -1, 0], v: [-1, 0, 0], n: [0, 0, -1] }
+          : { c: [D, 0, cz + rail.v], u: [0, 1, 0], v: [0, 0, 1], n: [1, 0, 0] };
+      } else {
+        const wall = new THREE.Mesh(new THREE.BoxGeometry(4, PW + 120, PH + 100), groundMat);
+        const c = world(0, 0, -D - 2);
+        wall.position.set(c[0], c[1], c[2]);
+        content.add(wall);
+      }
+    }
+    if (face) {
+      // saddle and cap as one block, and the pipe through it
+      const V = (a) => new THREE.Vector3(...a);
+      const n = V(face.n), v = V(face.v), u = V(face.u);   // u right, v up, seen from outside the face
+      const a = rail.angle * Math.PI / 180;
+      const p = u.clone().multiplyScalar(Math.cos(a)).add(v.clone().multiplyScalar(Math.sin(a)));
+      const q = new THREE.Vector3().crossVectors(n, p);
+      const c = rail.clamp;
+      const block = new THREE.Mesh(new THREE.BoxGeometry(c.length, c.width, c.stack), mat(cssColor('--color-orange').multiplyScalar(0.6)));
+      block.matrixAutoUpdate = false;
+      block.matrix.makeBasis(p, q, n).setPosition(V(face.c).addScaledVector(n, c.stack / 2));
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(c.d / 2, c.d / 2, Math.max(PW, PH) * 3, 48), mat(cssColor('--color-grey'), { metalness: 0.6, roughness: 0.35, flatShading: false }));
+      pipe.matrixAutoUpdate = false;
+      pipe.matrix.makeBasis(q, p, n).setPosition(V(face.c).addScaledVector(n, c.axis));
+      content.add(block, pipe);
     }
     panel.matrixAutoUpdate = false;
     panel.matrix.copy(M);
@@ -253,7 +283,7 @@ export function createPreview(container) {
     scene.add(content);
 
     // camera: keep the user's view while editing, reset when the panel size or box changes
-    const key = [PW, PH, box ? box.type + box.angle : 'none'].join('|');
+    const key = [PW, PH, box ? box.type + box.angle : 'none', rail ? rail.on : ''].join('|');
     if (key !== lastKey) {
       lastKey = key;
       const centre = new THREE.Vector3(...world(0, 0, PANEL / 2));

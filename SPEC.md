@@ -1,6 +1,6 @@
 # helm-panel-generator: specification
 
-Status: draft 0.14, 2026-11-27. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
+Status: draft 0.15, 2026-11-29. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
 dropped, the frame screws sit under tiles or come from behind. Those screws are not tried yet. A 2x2 knob tile and frame,
 peg tiles and a 2x2 table box (one-piece shell, sliding base) are designed for test prints. Sizes are in mm.
 
@@ -150,7 +150,7 @@ A box carries a panel where the boat surface should not be drilled or cut, for e
 - **[D]** Two parts: a shell and a back plate. The shell includes the frame and all walls, so a box panel has no frame
   screws and `mount` does not apply. The tiles fix to it as usual.
 - **[D]** Wall box: the back plate is put on the bulkhead first, with adhesive pads (VHB), small screws, or a strap or hose
-  clamp, chosen per layout.
+  clamp, chosen per layout. Or the box hangs on a rail clamp instead (below).
 - **[D]** Table box: a wedge, the panel face tilted by `angle` from the horizontal. Angle 0 is a flat box lying on its back.
   The back plate is the base.
 - **[D]** Depth: a minimum from the deepest device and the cable bend, plus `extra_depth`. No mounts for boards inside.
@@ -167,7 +167,29 @@ A box carries a panel where the boat surface should not be drilled or cut, for e
 - **[P]** The shell prints standing on its open side, without supports: 45 degree fillets along the walls carry the
   underside of the face. They stay outside the device openings and the cable room. The frame's pin pocket ceilings print
   tilted by the box angle. **[T]**
+- **[D]** Rail clamp (optional, per layout): the box is clamped onto a pipe or rail, for example a stanchion, a pushpit
+  or a bimini frame. Wall box: on the back plate or the bottom wall. Table box: under the base or on the back wall. The
+  pipe can run at any angle on that face. A wall box on a rail clamp has no other fixing.
+- **[D]** The clamp is printed in two parts: a saddle screwed to the box from inside, and a cap. Two M5 bolts go across
+  the pipe. Standard pipe sizes are 22, 25 and 38.
+- **[P]** Clamp sizes: groove of the pipe diameter plus a 1.0 rubber strip all round, 30 along the pipe. Bolt centres 5
+  out from the groove, 5 of plastic outside them, so the clamp is the pipe diameter + 22 wide (47 for a 25 pipe). Saddle 6
+  under the groove, cap 5 over it, 2 gap between them so the bolts pull it tight. Pipe axis 6 + pipe radius + 1 out from
+  the box (19.5 for a 25 pipe).
+- **[P]** Bolts: M5 hex bolts, the heads sunk 3.5 into the saddle underside and held by the box. M5 nyloc nuts and
+  washers on the cap, so the clamp is tightened on the pipe. Length rounded up to 5: M5x40 for 22, M5x45 for 25, M5x55 for
+  38. The saddle is fixed with 2 M4x8 countersunk screws from inside the box, along the pipe 10 each side of the middle,
+  into M4 nuts in pockets under the groove.
+- **[P]** Order: saddle onto the plate or shell first (the screw heads are inside, so the box is not open from outside
+  once closed), then the clamp onto the pipe, then the rest of the box. On a table box with the clamp on the back wall,
+  the base still slides out under the pipe.
+- **[P]** The saddle sits in the middle across the face, and in the middle of the free part along it, kept 2 from the
+  edges and clear of any cable exit in that face. Saddle and cap both print flat side down with the groove up, no
+  supports.
 - **[P]** The cup reaches 16.4 behind the box front. Room for the cable bend: 15 behind the cup, to check with the real cable.
+- **[P]** Small boxes: on a 2x2 table box the back wall is too low above a 10 high cable exit, and the bottom wall of a
+  2x2 wall box is too short. The checks then name the angles that fit, or none. The base of a 2x2 table box takes a 22
+  or 25 pipe at most angles.
 - **[T]** First test: a 2x2 knob table box at 25 degrees with a 5 x 10 cable exit at the bottom back. Footprint 68.9 x 76,
   face centre 28.5 above the base, front edge 12.4 above the base (15.4 on the table), back edge 47.5 on the table. Shell
   69 cm3, base 10 cm3.
@@ -197,8 +219,13 @@ Column and row count from 0 at the top left.
 
 - `fixing`: `lock` or `m3` for the panel. An element may set `"fixing": "peg"` on a `lock` panel.
 - `mount`: `front` or `rear`. Not used with a box.
-- `box` (optional): `type` `wall` or `table`. Wall: `fix` `vhb`, `screws` or `strap`. Table: `angle` in degrees.
+- `box` (optional): `type` `wall` or `table`. Wall: `fix` `vhb`, `screws` or `strap`, left out with a `rail`. Table:
+  `angle` in degrees.
   Both: `extra_depth`, `cable` exits with `at` (`bottom`, `left`, `right`, `top`, each with `-back` for the back edge) and `w` and `h`, or `d` for a round hole.
+- `box.rail` (optional): `{"d": 25, "on": "back", "angle": 0}`. `d` the pipe diameter (16 to 40, a note when it is not
+  22, 25 or 38). `on`: `back` (wall box back plate, table box back wall) or `bottom` (wall box bottom wall, table box
+  base). `angle`: the pipe on that face, 0 side to side, 90 up and down (front to back under a table box, out from the
+  bulkhead under a wall box), 0 to under 180, turning counter-clockwise as seen from outside, looking at that face.
 - Cells without an element get no tile. The frame keeps its holes there.
 
 The script stops with a clear message when:
@@ -208,6 +235,7 @@ The script stops with a clear message when:
 - a frame needs a split that would cut a device opening
 - `front` finds too few places for frame screws (panels without a box)
 - a box cable exit does not fit, or the angle is outside 0 to 60
+- a rail clamp does not fit its face at that pipe angle
 
 ## 9. Generator and output
 
@@ -215,7 +243,7 @@ The script stops with a clear message when:
 <FreeCAD python> generate.py layout.json out/
 ```
 
-- Files: one STL per different tile, the cup, the frame (or its pieces, or as part of the box shell), pins, inlays where used, box shell and back plate, and `parts.txt` with
+- Files: one STL per different tile, the cup, the frame (or its pieces, or as part of the box shell), pins, inlays where used, box shell and back plate, rail clamp saddle and cap, and `parts.txt` with
   counts, screws and print orientation.
 - A drilling template for the boat (SVG, 1:1) with screw holes and device holes. **[P]**
 - Each element is one Python module with: its sizes, the tile cut, the frame cut, the boat hole, the extra parts.
@@ -242,7 +270,8 @@ Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later th
 6. Switch and socket parts.
 7. Room behind the boat surface: the cup needs about 16.4 there, plus the cable.
 8. Quarter-turn pin: vibration and wear. Fit, click, strength and ceiling sag are tested.
-9. Boxes: cable bend room, dovetail fit and click, pin pocket ceilings printed tilted.
+9. Boxes: cable bend room, dovetail fit and click, pin pocket ceilings printed tilted. Rail clamp: grip and twist under
+   a knob turn, M4 heads in the 2.4 walls, no test print yet.
 10. Light ring is uneven, with bright patches and a bright inner edge: BoatHacks/signalk-rotary-knob#18.
 
 ## 12. Licence

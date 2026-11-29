@@ -1,6 +1,6 @@
 # Web app design
 
-Status: first version, 2026-11-27, for spec draft 0.14. Marks as in the spec: **[D]** decided, **[P]** proposed.
+Status: first version, 2026-11-27, for spec draft 0.15. Marks as in the spec: **[D]** decided, **[P]** proposed.
 
 ## 1. Purpose and scope
 
@@ -36,6 +36,9 @@ Desktop, three columns:
 - Changing columns or rows never removes tiles. Tiles that leave the grid are shown red with an error.
 - With a box the frame is part of the box shell (spec draft 0.14, section 7): no frame screws, the mount setting is
   greyed out, and the panel must fit the bed in one piece.
+- Rail clamp (spec draft 0.15): None, Back or Bottom (Back wall or Base on a table box), pipe 22, 25 or 38, pipe angle.
+  A wall box on a clamp hides the bulkhead fixing. The side view and the 3D view show the clamp and the pipe instead of
+  the table or bulkhead.
 
 ## 4. Checks
 
@@ -48,9 +51,11 @@ The checks follow the stop messages of spec section 8, so a file the app calls v
 - frame split: the frame must fit the bed in pieces cut along grid lines that miss every knob
 - frame screws: at least 4 places per frame piece, otherwise the message says to use `rear`, free a cell or use a blank
 - box: wall or table, angle 0 to 60, fixing for wall boxes, cable exits that fit their wall
+- rail clamp: pipe size, face, angle, and that the saddle fits its face clear of cable exits (the message names the angles
+  that fit)
 
 Notes, which do not stop the generator: two knobs closer than 3 mm between their boat holes (open point 2), split
-frames (joint still open, open point 5), long labels, labels on knob tiles, an empty panel, table angle above 45.
+frames (joint still open, open point 5), a rail pipe that is not 22, 25 or 38, long labels, labels on knob tiles, an empty panel, table angle above 45.
 
 Clicking a check that belongs to a tile selects that tile.
 
@@ -71,6 +76,8 @@ These are new and proposed. The generator should use the same rules, so they liv
   2 between the lowest cup edge and the base, plus `extra_depth`. Without knobs the front wall stays at least 8 high.
   For the 2x2 knob at 25 degrees this gives the tested box (68.9 x 76, face centre 28.5 above the base).
 - **[P]** Wall box depth: cup 16.4 plus 15 cable room (15 without knobs), plus front wall, back plate and `extra_depth`.
+- **[P]** Rail clamp place: in the middle across the face, in the middle of the free part along it, 2 from the edges and
+  past a cable exit in that face (`railPlace` in `js/model.js`).
 
 ## 6. STL files in the browser (later)
 
