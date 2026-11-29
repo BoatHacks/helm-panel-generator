@@ -158,7 +158,7 @@ A box carries a panel where the boat surface should not be drilled or cut, for e
 - **[P]** Table box: the base slides in from the back, through a slot along the bottom of the back wall, and ends flush
   with it. Dovetails on both sides and the front edge, 2 in over the 3.0 plate, 0.2 clearance. Two sprung tongues near the
   back carry a 0.6 nub each that clicks into a notch in the slot ceiling. A firm pull backwards opens it.
-- **[P]** Wall box: the shell slides down onto the plate from above, with the slot in the top wall. The weight keeps it
+- **[D]** Wall box: the shell slides down onto the plate from above, with the slot in the top wall. The weight keeps it
   on, the click stops it lifting.
 - **[D]** Cable exits: place and size per layout, for example 5 wide and 10 high at the bottom back. An exit at the edge
   where the plate goes in is open towards it, with a round top, so the cable is laid in before the plate slides under it.

@@ -96,7 +96,7 @@ No screws.
   - the pin pocket ceilings: they print tilted 25 degrees, about 10 mm2 each without support, and they carry the pin lugs
   - the bridge over the plate slot (58 wide)
   - how firm the click is, and the sliding fit (0.2 clearance)
-- Wall boxes (not built yet): there the plate is screwed to the bulkhead first and the shell slides down onto it, with
+- Wall boxes (not built yet): there the plate is fixed to the bulkhead first and the shell slides down onto it, with
   the slot in the top wall. The weight then keeps the shell on, and the click only stops it from lifting.
 
 ![box2x2 sections](box2x2.png)
