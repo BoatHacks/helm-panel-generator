@@ -100,3 +100,40 @@ No screws.
   the slot in the top wall. The weight then keeps the shell on, and the click only stops it from lifting.
 
 ![box2x2 sections](box2x2.png)
+
+## 7.9 inch display tile, 8x3 (`display79.py`, 2026-11-29)
+
+For the Waveshare 7.9 inch HDMI LCD (400 x 1280, glass 207.78 x 69.80) with a Raspberry Pi 4B on its back. Spec draft
+0.16, section 6. Not printed yet.
+
+| File | Count | Print |
+|---|---|---|
+| `stl/display79-tile.stl` | 1 | as it is, face down, posts up. 239.6 long: needs a bed of at least 240 |
+| `stl/display79-bracket-a.stl` | 1 | flat, the end with the Pi's USB and Ethernet ports |
+| `stl/display79-bracket-b.stl` | 1 | flat, the other end |
+
+Buy: 4 M2.5x6 screws (brackets onto the display corner standoffs), 2 M3x10 self-tapping screws (brackets onto the tile
+posts), 4 quarter-turn pins as for any tile.
+
+1. Lay the tile face down, put the display glass down into the four corner locators.
+2. Screw each bracket onto the two display standoffs at its end with M2.5, then onto the tile post with M3. The posts are
+   0.3 short, so the screws pull the glass against the tile. Do not overtighten the M3 into the post.
+3. Plug the cables into the Pi before the tile goes into the panel: the unit passes through the opening only with plugs
+   that stay inside the glass outline. Use a right-angle USB-C plug that points straight back for power, and short or
+   right-angle plugs for USB and Ethernet.
+
+Sizes, from Waveshare's size drawing and 3D model (not copied here) and the Raspberry Pi 4 mechanical drawing:
+- window 192.08 x 61.40 (viewable area + 0.5 each side), 1.2 chamfer on the face side; the tile covers 7.96 of the black
+  border at the ends and 4.20 at top and bottom
+- frame opening and boat cutout 212.0 x 73.8 (glass + 2.0 each side) with an ear at each end for the post, 227.2 over
+  the ears; 9.5 from the pin centres, the tile rests 6.2 on the frame at the ends and 7.9 along the sides
+- display back 16.0 behind the glass front. The Pi's lowest place is 2.5 behind the display standoff tops (its HDMI port
+  sticks out 2.0 there), so the top of its USB ports is 33.9 behind the glass front, 28.7 behind the boat surface. With
+  right-angle plugs and cables, allow about 55 behind the boat surface
+- seen from the front the Pi's USB and Ethernet end is on the right, 8.6 from bracket-a, and its power and HDMI edge at
+  the top, next to the display's HDMI port. The plugs in the USB ports pass about 0.9 behind bracket-a
+
+Things to check:
+- that the Pi's standoffs as supplied put it where the checks assume (the 3D model has no Pi)
+- the hold of the M3 self-tapping screws in the posts
+- that 4 pins hold the tile with display and Pi (about 420 g)

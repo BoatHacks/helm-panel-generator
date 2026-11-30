@@ -3,7 +3,7 @@
 // nut pockets, and the knob above the face is only a stand-in. The STL files come from the generator.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/OrbitControls.js';
-import { SPEC, panelSize, elementRect, pinCentres, boxSizes, railPlace } from './model.js';
+import { SPEC, panelSize, elementRect, pinCentres, boxSizes, railPlace, openings, openingOutline, deviceOf } from './model.js';
 
 const PANEL = SPEC.TILE_T + SPEC.FRAME_T;
 
@@ -162,10 +162,14 @@ export function createPreview(container) {
     const P = (x, y) => [x - hx, hy - y];          // layout mm to panel coordinates
 
     // frame
-    const knobs = layout.elements.filter((e) => e.type === 'knob').map((e) => { const r = elementRect(e); return P(r.cx, r.cy); });
+    const holePath = (o) => {
+      if (!o.rects) return circlePath(...P(o.x, o.y), o.d / 2);
+      const pts = openingOutline(o).map(([x, y]) => new THREE.Vector2(...P(x, y)));
+      return new THREE.Path(pts.concat([pts[0]]));
+    };
     const base = roundRectShape(PW / 2, PH / 2, SPEC.BEZEL);
     const block = rectShape(-hx, -hy, hx, hy);
-    for (const [x, y] of knobs) { base.holes.push(circlePath(x, y, SPEC.OPENING_D / 2)); block.holes.push(circlePath(x, y, SPEC.OPENING_D / 2)); }
+    for (const o of openings(layout)) { base.holes.push(holePath(o)); block.holes.push(holePath(o)); }
     const frameMat = mat(col.frame);
     panel.add(new THREE.Mesh(new THREE.ExtrudeGeometry(base, { depth: SPEC.BEZEL_LOW, bevelEnabled: false, curveSegments: 24 }), frameMat));
     const blockMesh = new THREE.Mesh(new THREE.ExtrudeGeometry(block, { depth: SPEC.FRAME_T - SPEC.BEZEL_LOW, bevelEnabled: false, curveSegments: 48 }), frameMat);
@@ -177,12 +181,18 @@ export function createPreview(container) {
     const ringMat = mat(col.ring, { emissive: col.ring, emissiveIntensity: night ? 0.35 : 0.6 });
     const pinMat = mat(col.tile.clone().multiplyScalar(0.8));
     const slotMat = mat(cssColor('--bg-base'));
+    const metalMat = mat(cssColor('--text-muted'), { metalness: 0.7, roughness: 0.3, flatShading: false });
     for (const e of layout.elements) {
       if (!Array.isArray(e.at) || !Array.isArray(e.size)) continue;
       const R = elementRect(e);
       const [cx, cy] = P(R.cx, R.cy);
       const s = rectShape(cx - R.w / 2 + 0.2, cy - R.h / 2 + 0.2, cx + R.w / 2 - 0.2, cy + R.h / 2 - 0.2);
+      const dev = deviceOf(e);
       if (e.type === 'knob') s.holes.push(circlePath(cx, cy, SPEC.HOLE_D / 2));
+      else if (dev && dev.display) {
+        const [ww, wh] = dev.win;
+        s.holes.push(new THREE.Path([[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]].map(([a, b]) => new THREE.Vector2(cx + a * ww / 2, cy + b * wh / 2))));
+      } else if (dev) s.holes.push(circlePath(cx, cy, dev.hole / 2));
       const tile = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: SPEC.TILE_T, bevelEnabled: false, curveSegments: 48 }), tileMat);
       tile.position.z = SPEC.FRAME_T;
       panel.add(tile);
@@ -197,6 +207,12 @@ export function createPreview(container) {
         mark.position.set(cx, cy + SPEC.GRIP_D / 2 - 7, PANEL + 1.9 + 18.3);
         panel.add(ring, ringTop, grip, mark);
       }
+      if (dev && dev.display) {
+        // the glass behind the tile, in the frame opening
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(dev.glass[0], dev.glass[1], 2), slotMat);
+        glass.position.set(cx, cy, SPEC.FRAME_T - 1);
+        panel.add(glass);
+      } else if (dev) panel.add(...deviceMeshes(e, dev, cx, cy, PANEL, { metal: metalMat, dark: knobMat, slot: slotMat }));
       if (layout.fixing === 'lock' && e.fixing !== 'peg') {
         for (const [px, py] of pinCentres(e)) {
           const [x, y] = P(px, py);
@@ -215,8 +231,8 @@ export function createPreview(container) {
         }
       }
       if (e.label && e.label.text && e.label.text.trim()) {
-        const lh = e.type === 'knob' ? 8 : R.h - 0.4;
-        const ly = e.type === 'knob' ? cy - R.h / 2 + 4 + 4 : cy;
+        const lh = e.type === 'knob' ? 8 : dev ? Math.max(3, R.h / 2 - dev.face - 1.5) : R.h - 0.4;
+        const ly = e.type === 'knob' ? cy - R.h / 2 + 4 + 4 : dev ? cy - R.h / 2 + 0.5 + lh / 2 : cy;
         const tex = labelTexture(e.label.text, R.w - 0.4, lh, e.label.style === 'inlay' ? col.inlay : col.label);
         const plane = new THREE.Mesh(new THREE.PlaneGeometry(R.w - 0.4, lh), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
         plane.position.set(cx, ly, PANEL + 0.05);
@@ -301,4 +317,30 @@ export function createPreview(container) {
     update,
     dispose() { disposed = true; ro.disconnect(); controls.dispose(); disposeContent(); renderer.dispose(); renderer.domElement.remove(); },
   };
+}
+
+/** A simple look of a switch, button or socket on its tile: nut and lever, bezel and cap, or ring and cover. */
+function deviceMeshes(e, dev, cx, cy, top, m) {
+  const out = [];
+  const cyl = (r0, r1, h, z, mat, seg) => {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg || 32), mat);
+    c.rotation.x = Math.PI / 2; c.position.set(cx, cy, z + h / 2);
+    return c;
+  };
+  if (e.kind === 'toggle') {
+    out.push(cyl(8, 8, 2, top, m.metal, 6));                         // hex nut
+    out.push(cyl(6, 6, 3, top + 2, m.metal));                        // bushing
+    const lever = cyl(1.6, 2.2, 18, 0, m.metal);
+    lever.rotation.x = Math.PI / 2 + 0.35; lever.position.set(cx, cy + 3, top + 5 + 8.5);
+    out.push(lever);
+  } else if (e.kind === 'button') {
+    const r = (e.d === undefined ? 16 : e.d) / 2;
+    out.push(cyl(r + 2, r + 2, 1.5, top, m.metal));                 // flat bezel
+    out.push(cyl(r - 1, r - 1, 2.5, top + 1.5, m.dark));            // cap
+  } else {
+    out.push(cyl(19, 19, 2, top, m.metal));                          // ring
+    out.push(cyl(17, 17, 4, top + 2, m.dark));                       // cover
+    out.push(cyl(3, 3, 0.4, top + 6, m.slot));                       // cover tab
+  }
+  return out;
 }

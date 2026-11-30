@@ -1,6 +1,6 @@
 # Web app design
 
-Status: first version, 2026-11-27, for spec draft 0.15. Marks as in the spec: **[D]** decided, **[P]** proposed.
+Status: first version, 2026-11-27, for spec draft 0.17. Marks as in the spec: **[D]** decided, **[P]** proposed.
 
 ## 1. Purpose and scope
 
@@ -36,6 +36,11 @@ Desktop, three columns:
 - Changing columns or rows never removes tiles. Tiles that leave the grid are shown red with an error.
 - With a box the frame is part of the box shell (spec draft 0.14, section 7): no frame screws, the mount setting is
   greyed out, and the panel must fit the bed in one piece.
+- Display (spec draft 0.17): the palette has Display 7.9 (8x3). Turn makes it 3x8. The editor draws the glass dashed and
+  the window filled.
+- Switches and sockets (spec draft 0.16): the palette has Toggle (1x1), Button (16 mm, 2x1), USB and 12V (2x2). The
+  selected tile has a Device list (toggle, button 12, 16, 19, 22, USB, 12V). A larger device grows its tile from the same
+  corner when there is room, else Checks says which size it needs.
 - Rail clamp (spec draft 0.15): None, Back or Bottom (Back wall or Base on a table box), pipe 22, 25 or 38, pipe angle.
   A wall box on a clamp hides the bulkhead fixing. The side view and the 3D view show the clamp and the pipe instead of
   the table or bulkhead.
@@ -47,6 +52,9 @@ The checks follow the stop messages of spec section 8, so a file the app calls v
 - the file shape: format 1, known settings and types, whole numbers, sizes
 - overlap and leaving the grid
 - knob sizes 2x2, 2x3, 3x2, 3x3
+- switch and socket kinds, button sizes, and a tile large enough for the device
+- display kind and its 8x3 or 3x8 tile
+- every tile fits the bed
 - peg only on `lock` panels
 - frame split: the frame must fit the bed in pieces cut along grid lines that miss every knob
 - frame screws: at least 4 places per frame piece, otherwise the message says to use `rear`, free a cell or use a blank
@@ -54,7 +62,7 @@ The checks follow the stop messages of spec section 8, so a file the app calls v
 - rail clamp: pipe size, face, angle, and that the saddle fits its face clear of cable exits (the message names the angles
   that fit)
 
-Notes, which do not stop the generator: two knobs closer than 3 mm between their boat holes (open point 2), split
+Notes, which do not stop the generator: two devices closer than 3 mm between their boat holes (open point 2), split
 frames (joint still open, open point 5), a rail pipe that is not 22, 25 or 38, long labels, labels on knob tiles, an empty panel, table angle above 45.
 
 Clicking a check that belongs to a tile selects that tile.
@@ -76,6 +84,9 @@ These are new and proposed. The generator should use the same rules, so they liv
   2 between the lowest cup edge and the base, plus `extra_depth`. Without knobs the front wall stays at least 8 high.
   For the 2x2 knob at 25 degrees this gives the tested box (68.9 x 76, face centre 28.5 above the base).
 - **[P]** Wall box depth: cup 16.4 plus 15 cable room (15 without knobs), plus front wall, back plate and `extra_depth`.
+- **[P]** Device openings in the frame (`tileOpening`, `openings` in `js/model.js`): every knob, switch and socket gets
+  one round opening, a display a rectangle with ears (`openingOutline`). `rear` nut pockets keep 1.2 from all of them
+  (`openingDist`), and box depth counts each device's room behind.
 - **[P]** Rail clamp place: in the middle across the face, in the middle of the free part along it, 2 from the edges and
   past a cable exit in that face (`railPlace` in `js/model.js`).
 

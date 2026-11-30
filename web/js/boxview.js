@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Side view of the box with its main sizes, seen from the right. Table box: the user on the left.
 // The shell (with the frame) in one colour, the sliding base or back plate in the other.
-import { SPEC, panelSize, knobCentres, boxSizes, railPlace, fmt } from './model.js';
+import { SPEC, panelSize, openings, boxSizes, railPlace, fmt } from './model.js';
 
 const PANEL = SPEC.TILE_T + SPEC.FRAME_T;
 
@@ -17,7 +17,7 @@ export function boxView(layout) {
   const b = boxSizes(layout);
   if (!b) return null;
   const { h: PH, th } = panelSize(layout);
-  const knobs = knobCentres(layout).map(([, y]) => th / 2 - y);
+  const parts = openings(layout).map((o) => Object.assign({}, o, { y: th / 2 - o.y }));
   const o = [];
   const rail = railPlace(layout);
   let minX, maxX, maxZ, minZ;
@@ -30,9 +30,9 @@ export function boxView(layout) {
     o.push(poly([[fx, -BT], [bx, -BT], [bx, 0], [fx, 0]], 'bv-panel'));
     o.push(poly([[fx, 0], at(-HY, 0), at(HY, 0), [bx, 0]], 'bv-shell'));
     o.push(poly([at(-HY, 0), at(HY, 0), at(HY, SPEC.BEZEL_LOW), at(HY - SPEC.BEZEL, PANEL), at(-HY + SPEC.BEZEL, PANEL), at(-HY, SPEC.BEZEL_LOW)], 'bv-shell'));
-    for (const y of knobs) {
-      o.push(poly([at(y - SPEC.CUP_R, 0), at(y + SPEC.CUP_R, 0), at(y + SPEC.CUP_R, -SPEC.CUP_REACH), at(y - SPEC.CUP_R, -SPEC.CUP_REACH)], 'bv-cup'));
-      o.push(poly([at(y - SPEC.GRIP_D / 2, PANEL), at(y + SPEC.GRIP_D / 2, PANEL), at(y + SPEC.GRIP_D / 2, PANEL + 18), at(y - SPEC.GRIP_D / 2, PANEL + 18)], 'bv-cup'));
+    for (const { y, r, reach, knob } of parts) {
+      o.push(poly([at(y - r, 0), at(y + r, 0), at(y + r, -reach), at(y - r, -reach)], 'bv-cup'));
+      if (knob) o.push(poly([at(y - SPEC.GRIP_D / 2, PANEL), at(y + SPEC.GRIP_D / 2, PANEL), at(y + SPEC.GRIP_D / 2, PANEL + 18), at(y - SPEC.GRIP_D / 2, PANEL + 18)], 'bv-cup'));
     }
     const top = at(HY, 0);
     maxZ = Math.max(top[1], at(0, PANEL + 18)[1]) + 10;
@@ -59,9 +59,9 @@ export function boxView(layout) {
     o.push(poly([[0, -HY], [D, -HY], [D, HY], [0, HY]], 'bv-shell'));
     o.push(poly([[0, -HY], [SPEC.BOX_BASE, -HY], [SPEC.BOX_BASE, HY], [0, HY]], 'bv-panel'));
     o.push(poly([[D, -HY], [D + SPEC.BEZEL_LOW, -HY], [D + PANEL, -HY + SPEC.BEZEL], [D + PANEL, HY - SPEC.BEZEL], [D + SPEC.BEZEL_LOW, HY], [D, HY]], 'bv-shell'));
-    for (const y of knobs) {
-      o.push(poly([[D - SPEC.CUP_REACH, y - SPEC.CUP_R], [D, y - SPEC.CUP_R], [D, y + SPEC.CUP_R], [D - SPEC.CUP_REACH, y + SPEC.CUP_R]], 'bv-cup'));
-      o.push(poly([[D + PANEL, y - SPEC.GRIP_D / 2], [D + PANEL + 18, y - SPEC.GRIP_D / 2], [D + PANEL + 18, y + SPEC.GRIP_D / 2], [D + PANEL, y + SPEC.GRIP_D / 2]], 'bv-cup'));
+    for (const { y, r, reach, knob } of parts) {
+      o.push(poly([[D - reach, y - r], [D, y - r], [D, y + r], [D - reach, y + r]], 'bv-cup'));
+      if (knob) o.push(poly([[D + PANEL, y - SPEC.GRIP_D / 2], [D + PANEL + 18, y - SPEC.GRIP_D / 2], [D + PANEL + 18, y + SPEC.GRIP_D / 2], [D + PANEL, y + SPEC.GRIP_D / 2]], 'bv-cup'));
     }
     const under = rail && rail.on === 'bottom' ? rail.clamp.stack : 0;
     o.push(text(D / 2, -HY - under - 7, `${fmt(D)} deep, ${fmt(b.total)} to the tile face`));

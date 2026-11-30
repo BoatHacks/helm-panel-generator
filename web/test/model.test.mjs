@@ -33,8 +33,8 @@ test('overlap, leaving the grid and knob sizes are errors', () => {
 test('unknown settings and types are errors', () => {
   const a = L(); a.colour = 'red';
   assert.ok(errors(a).some((e) => /Unknown setting `colour`/.test(e)));
-  const b = L(); b.elements[1].type = 'switch';
-  assert.ok(errors(b).some((e) => /after the MVP/.test(e)));
+  const b = L(); b.elements[1].type = 'gauge';
+  assert.ok(errors(b).some((e) => /unknown type `gauge`/.test(e)));
   const c = L(); c.format = 2;
   assert.ok(errors(c).some((e) => /format/.test(e)));
 });
@@ -121,6 +121,66 @@ test('rail clamp: sizes, where it fits, and the parts it adds', () => {
   assert.ok(!m.partsList(w).some((x) => /VHB/.test(x.part)));
   w.box.rail.d = 32;
   assert.ok(m.validate(w).some((x) => x.level === 'warn' && /not one of the standard pipe sizes/.test(x.text)));
+});
+
+test('switches, buttons and sockets: tile sizes, frame openings, parts and box depth', () => {
+  assert.equal(m.tileOpening([1, 1]).toFixed(1), '16.0');
+  assert.equal(m.tileOpening([2, 1]).toFixed(1), '27.9');
+  assert.equal(m.tileOpening([2, 2]).toFixed(1), '57.9');
+  const l = Object.assign(L(), { grid: [6, 2], mount: 'rear', elements: [
+    { type: 'switch', kind: 'toggle', at: [0, 0], size: [1, 1] },
+    { type: 'switch', kind: 'button', d: 19, at: [0, 1], size: [2, 1] },
+    { type: 'socket', kind: 'usb', at: [2, 0], size: [2, 2] },
+    { type: 'socket', kind: '12v', at: [4, 0], size: [2, 2] },
+  ] });
+  assert.deepEqual(errors(l), []);
+  assert.deepEqual(JSON.parse(m.toJSON(l)).elements[1], { type: 'switch', at: [0, 1], size: [2, 1], kind: 'button', d: 19 });
+  const p = m.partsList(l);
+  assert.equal(p.find((x) => /toggle switch/.test(x.part)).count, 1);
+  assert.ok(p.some((x) => /tile usb 2x2/.test(x.part)));
+  assert.deepEqual(m.allowedCuts(l, 0), [2, 4], 'no split through a button or socket');
+  // too small a tile, wrong kinds and sizes
+  const a = clone(l); a.elements[2].size = [1, 1];
+  assert.ok(errors(a).some((e) => /USB socket needs 36 through the frame, a 1x1 tile leaves 16. Use a 2x2 tile/.test(e)));
+  const b = clone(l); b.elements[1].d = 20;
+  assert.ok(errors(b).some((e) => /push button is 12, 16, 19, 22 mm/.test(e)));
+  const c = clone(l); c.elements[0].kind = 'rocker';
+  assert.ok(errors(c).some((e) => /switch is toggle or button/.test(e)));
+  // a 12V socket alone in a wall box sets the depth: 65 behind + front wall + back plate
+  const w = Object.assign(L(), { grid: [2, 2], mount: 'rear', elements: [{ type: 'socket', kind: '12v', at: [0, 0], size: [2, 2] }], box: m.defaultBox('wall') });
+  assert.equal(m.boxSizes(w).depth.toFixed(1), (65 + m.SPEC.BOX_FRONT + m.SPEC.BOX_BASE).toFixed(1));
+  assert.match(drillingTemplate(l), /r="18"/);
+});
+
+const clone = (o) => JSON.parse(JSON.stringify(o));
+
+test('a 7.9 inch display: 8x3 tile, opening with ears, bed size, parts and box depth', () => {
+  const l = Object.assign(L(), { grid: [8, 4], mount: 'rear', bed: [260, 260], elements: [
+    { type: 'display', kind: 'waveshare-7.9', at: [0, 0], size: [8, 3] },
+    { type: 'switch', kind: 'toggle', at: [0, 3], size: [1, 1] },
+  ] });
+  assert.deepEqual(errors(l), []);
+  const o = m.openings(l).find((x) => x.rects);
+  assert.deepEqual([o.w, o.h, o.ears], [212, 73.8, [227.2, 12]]);
+  assert.equal(m.openingOutline(o).length, 12);
+  assert.equal(m.openingDist(o, 120, 45), 0, 'the centre is inside');
+  assert.equal(m.openingDist(o, 0, 45).toFixed(1), '6.4', 'the ears end 6.4 from the tile edge');
+  const p = m.partsList(l);
+  assert.ok(p.some((x) => /Waveshare 7.9inch/.test(x.part) && /right-angle/.test(x.note)));
+  assert.equal(p.find((x) => /M2.5x6/.test(x.part)).count, 4);
+  assert.match(drillingTemplate(l), /212 x 73.8, ears to 227.2/);
+  // turned is fine, other sizes are not, and the tile must fit the bed
+  const t = Object.assign(clone(l), { grid: [4, 8] });
+  t.elements = [{ type: 'display', kind: 'waveshare-7.9', at: [0, 0], size: [3, 8] }];
+  assert.deepEqual(errors(t), []);
+  assert.equal(m.openings(t)[0].r, 113.6);
+  const a = clone(l); a.elements[0].size = [7, 3];
+  assert.ok(errors(a).some((e) => /needs a 8x3 or 3x8 tile, not 7x3/.test(e)));
+  const b = clone(l); b.bed = [220, 220];
+  assert.ok(errors(b).some((e) => /tile is 239.6 x 89.6 and does not fit the bed of 220 x 220/.test(e)));
+  // in a wall box the display sets the depth: 55 behind
+  const w = Object.assign(clone(t), { box: m.defaultBox('wall') });
+  assert.equal(m.boxSizes(w).depth.toFixed(1), (55 + m.SPEC.BOX_FRONT + m.SPEC.BOX_BASE).toFixed(1));
 });
 
 test('frames larger than the bed split along grid lines that miss every knob', () => {

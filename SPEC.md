@@ -1,6 +1,6 @@
 # helm-panel-generator: specification
 
-Status: draft 0.15, 2026-11-29. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
+Status: draft 0.17, 2026-11-29. The quarter-turn pin and a 3x3 knob tile with frame and bezel are tested. Bezel screws are
 dropped, the frame screws sit under tiles or come from behind. Those screws are not tried yet. A 2x2 knob tile and frame,
 peg tiles and a 2x2 table box (one-piece shell, sliding base) are designed for test prints. Sizes are in mm.
 
@@ -138,9 +138,49 @@ One cup with integral light ring for all knob sizes. Cup, fits and device sizes 
 All after the MVP, except the blank.
 
 - **Blank [D]**: any w x h units, optional label.
-- **Switches and buttons, sockets [D]**: round or rectangular cutout given in a parts list. Real parts and cutouts are open.
+- **Switches and buttons, sockets [D]**: toggle switches, push buttons, USB sockets and 12V sockets. One device per tile,
+  fixed to the tile with its own nut, so it comes off with the tile. No indicator LEDs: a spare tile can be drilled for one.
+- **[D]** The frame and the boat get one round opening per device, large enough for its body and nut. Splits never cut
+  through a device tile.
+- **[P]** Device sizes, for common marine parts, to check with real parts:
+
+  | Device | `kind` | Hole in the tile | Through frame and boat | Room behind | Smallest tile |
+  |---|---|---|---|---|---|
+  | Toggle switch, 12 mm bushing | `toggle` | 12.2 | 16 | 30 | 1x1 |
+  | Push button 12 | `button`, `d` 12 | 12.2 | 16 | 25 | 1x1 |
+  | Push button 16 | `button`, `d` 16 | 16.2 | 22 | 30 | 2x1 |
+  | Push button 19 | `button`, `d` 19 | 19.2 | 26 | 35 | 2x1 |
+  | Push button 22 | `button`, `d` 22 | 22.2 | 30 | 40 | 2x2 |
+  | USB socket, 1-1/8 in | `usb` | 29 | 36 | 55 | 2x2 |
+  | 12V socket, 1-1/8 in | `12v` | 29 | 36 | 65 | 2x2 |
+
+  "Room behind" includes terminals and wires. A box gets deep enough for it, as for the knob cup.
+- **[P]** The opening a tile leaves in the frame: the cell less 2.1 (as the 57.9 knob opening in 60), and clear of the pin
+  pockets at its corners. 1x1 16, 2x1 27.9, 2x2 57.9. A device fits a tile when its opening is not larger. Larger tiles
+  are allowed, the device sits in the middle.
+- **[P]** Labels on device tiles go below the device, as large as the space there allows.
+- **[P]** Not done yet: a flat for the anti-turn tab of a toggle switch, and switch guards. Rocker switches (rectangular
+  cutout) can follow as another `kind`.
+- **Displays [D]**: a Waveshare 7.9 inch HDMI LCD (400 x 1280) with a Raspberry Pi 4B on its back, `kind`
+  `waveshare-7.9`, on an 8x3 or 3x8 tile. The tile has a window over the active area and lies over the black border;
+  the glass sits behind the tile, in the frame opening. Two printed brackets on the display's own M2.5 standoffs are
+  screwed to two posts on the tile back, so the display comes off with the tile. Test piece: `testpieces/display79.py`.
+- **[P]** Display sizes, from the Waveshare STEP model (not copied into this repository):
+
+  | | Size |
+  |---|---|
+  | Glass | 208 x 69.8 |
+  | Window in the tile | 192.08 x 61.4, the active area with 0.5 around it |
+  | Opening through frame and boat | 212 x 73.8 (the glass with 2 around it), with ears 12 wide out to 227.2 for the bracket posts |
+  | Room behind the surface | about 55, with right-angle plugs on the Pi |
+  | Tile | 239.6 x 89.6, so the printer bed must be at least 240 long |
+
+  The Pi cables (USB-C power on the long side, USB or Ethernet at the end) need right-angle plugs that stay inside the
+  glass outline, so the unit passes through the opening from the front. 7x3 is too small: the opening would be larger
+  than the cells under the tile.
+- **[P]** A frame is not split through a display, so a panel with an 8x3 display needs a bed of 256 for its frame
+  (240 + two 8 bezels) until frame joints are decided (open point 5).
 - **Labels [D]**: selectable, engraved or flush in a second colour (a separate STL for the inlay).
-- **[P]** On a 1x1 tile the tile fixings leave a circle of about 16 for the device in the frame. Larger parts need a larger tile.
 
 ## 7. Boxes
 
@@ -219,6 +259,10 @@ Column and row count from 0 at the top left.
 ```
 
 - `fixing`: `lock` or `m3` for the panel. An element may set `"fixing": "peg"` on a `lock` panel.
+- Element `type`: `knob`, `blank`, `switch`, `socket` or `display`. A switch has `kind` `toggle` or `button`, a button
+  also `d` (12, 16, 19 or 22, default 16). A socket has `kind` `usb` or `12v`. A display has `kind` `waveshare-7.9`, size
+  8x3 or 3x8. For example
+  `{"type": "switch", "at": [4, 0], "size": [1, 1], "kind": "toggle"}`.
 - `mount`: `front` or `rear`. Not used with a box.
 - `box` (optional): `type` `wall` or `table`. Wall: `fix` `vhb`, `screws` or `strap`, left out with a `rail`. Table:
   `angle` in degrees.
@@ -233,6 +277,9 @@ The script stops with a clear message when:
 - the file is not valid, or has an unknown format, type or setting
 - elements overlap or leave the grid
 - a knob has a size other than the four above
+- a switch or socket has an unknown kind or button size, or its tile is too small for it (the message names the size)
+- a display has an unknown kind or a tile size other than its own
+- a tile is larger than the bed (tiles are printed in one piece)
 - a frame needs a split that would cut a device opening
 - `front` finds too few places for frame screws (panels without a box)
 - a box cable exit does not fit, or the angle is outside 0 to 60
@@ -244,7 +291,7 @@ The script stops with a clear message when:
 <FreeCAD python> generate.py layout.json out/
 ```
 
-- Files: one STL per different tile, the cup, the frame (or its pieces, or as part of the box shell), pins, inlays where used, box shell and back plate, rail clamp saddle and cap, and `parts.txt` with
+- Files: one STL per different tile (knob, blank, each kind of device), the cup, the frame (or its pieces, or as part of the box shell), pins, inlays where used, box shell and back plate, rail clamp saddle and cap, and `parts.txt` with
   counts, screws and print orientation.
 - A drilling template for the boat (SVG, 1:1) with screw holes and device holes. **[P]**
 - Each element is one Python module with: its sizes, the tile cut, the frame cut, the boat hole, the extra parts.
@@ -258,7 +305,7 @@ The script stops with a clear message when:
 3. **[P]** Done when the example prints without supports, goes together with both kinds of fixing, and a knob holds while it is
    pressed, turned and pulled.
 
-Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later STL files in the web editor.
+Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches and sockets, and later STL files in the web editor.
 
 ## 11. Open points
 
@@ -268,7 +315,8 @@ Then: 2x3, 3x2 and 3x3 knobs, splitting, labels, switches, sockets, and later ST
 3. Does the turning ring still rub with the new light ring values? Not printed yet.
 4. Key pattern shared with the case (2x2 tiles turn it by 15 degrees for now).
 5. Joint between frame pieces.
-6. Switch and socket parts.
+6. Switch and socket parts: sizes are proposed from common parts, not checked with real ones yet. Toggle anti-turn tab.
+   Display tile: the Pi's standoff height and the plugs are not checked on the real unit yet.
 7. Room behind the boat surface: the cup needs about 16.4 there, plus the cable.
 8. Quarter-turn pin: vibration and wear. Fit, click, strength and ceiling sag are tested.
 9. Boxes: cable bend room, dovetail fit and click, pin pocket ceilings printed tilted. Rail clamp: grip and twist under

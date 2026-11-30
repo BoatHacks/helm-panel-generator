@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 // The 2D layout editor: an SVG in mm, drawn from the layout, with place, select, drag and keyboard moves.
-import { SPEC, panelSize, elementRect, pinCentres, freeCells, canPlace, framePieces, frameScrews, fmt } from './model.js';
+import { SPEC, panelSize, elementRect, pinCentres, freeCells, canPlace, framePieces, frameScrews, fmt, deviceOf } from './model.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -109,10 +109,14 @@ export function createEditor(svg, cb) {
         o.push(`<path class="e-slot" d="M${R.cx},${R.cy - SPEC.GRIP_D / 2 + 2}V${R.cy - SPEC.GRIP_D / 2 + 8}" pointer-events="none"/>`);
         o.push(`<circle class="e-led" cx="${R.cx}" cy="${R.cy + (SPEC.RING_D / 2 + SPEC.GRIP_D / 2) / 2}" r="1.1" pointer-events="none"/>`);
       }
+      const dev = deviceOf(e);
+      if (dev) o.push(deviceDrawing(e, dev, R.cx, R.cy));
       if (e.label && e.label.text) {
         const t = e.label.text;
-        const fs = Math.max(3, Math.min(9, (R.w - 8) / (t.length * 0.68), R.h * 0.35));
-        const y = e.type === 'knob' ? R.y + R.h - 4 - fs / 2 : R.cy;
+        const dev = deviceOf(e);
+        let fs = Math.max(3, Math.min(9, (R.w - 8) / (t.length * 0.68), R.h * 0.35));
+        if (dev) fs = Math.max(2.5, Math.min(fs, R.h / 2 - dev.face - 2));      // below the device, above the tile edge
+        const y = e.type === 'knob' ? R.y + R.h - 4 - fs / 2 : dev ? R.y + R.h - 1.5 - fs / 2 : R.cy;
         o.push(`<text class="e-label" x="${R.cx}" y="${y}" font-size="${fmt(fs)}"${e.label.style === 'inlay' ? ' fill-opacity="0.75"' : ''}>${esc(t)}</text>`);
       }
       if (show.pins) {
@@ -229,8 +233,31 @@ export function createEditor(svg, cb) {
   return { render, clearHover() { hover = null; drawOverlay(); } };
 }
 
+/** A switch, button or socket seen from the front, in mm around its centre. */
+function deviceDrawing(e, dev, x, y) {
+  if (dev.display) {
+    const [ww, wh] = dev.win, [gw, gh] = dev.glass;
+    return `<g pointer-events="none"><rect class="e-ring" x="${fmt(x - gw / 2)}" y="${fmt(y - gh / 2)}" width="${fmt(gw)}" height="${fmt(gh)}" stroke-dasharray="2 2"/>`
+      + `<rect class="e-dev-hole" x="${fmt(x - ww / 2)}" y="${fmt(y - wh / 2)}" width="${fmt(ww)}" height="${fmt(wh)}"/>`
+      + `<text class="e-dev-text" x="${x}" y="${y}">${esc(dev.name)}</text></g>`;
+  }
+  const g = [`<g pointer-events="none">`, `<circle class="e-dev-hole" cx="${x}" cy="${y}" r="${fmt(dev.hole / 2)}"/>`];
+  if (e.kind === 'toggle') {
+    g.push(`<circle class="e-ring" cx="${x}" cy="${y}" r="7"/>`);
+    g.push(`<path class="e-lever" d="M${x},${y}V${y - 10}"/><circle class="e-grip" cx="${x}" cy="${y - 10}" r="2"/>`);
+  } else if (e.kind === 'button') {
+    g.push(`<circle class="e-ring" cx="${x}" cy="${y}" r="${fmt(dev.hole / 2 + 2)}"/>`);
+    g.push(`<circle class="e-grip" cx="${x}" cy="${y}" r="${fmt(dev.hole / 2 - 1)}"/>`);
+  } else {
+    g.push(`<circle class="e-ring" cx="${x}" cy="${y}" r="19"/><circle class="e-grip" cx="${x}" cy="${y}" r="17"/>`);
+    g.push(`<text class="e-dev-text" x="${x}" y="${y}">${e.kind === 'usb' ? 'USB' : '12V'}</text>`);
+  }
+  g.push('</g>');
+  return g.join('');
+}
+
 /** Small icon of an element for the palette, in a 40 x 40 box. */
-export function paletteIcon(type, size) {
+export function paletteIcon(type, size, kind) {
   const s = 36 / Math.max(size[0], size[1], 2);
   const w = size[0] * s, h = size[1] * s, x = (40 - w) / 2, y = (40 - h) / 2;
   let o = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="currentColor" stroke-width="1"/>`;
@@ -239,6 +266,16 @@ export function paletteIcon(type, size) {
     o += `<circle cx="20" cy="20" r="${SPEC.GRIP_D / 2 / SPEC.U * s}" fill="rgba(var(--color-teal-rgb),0.3)"/>`;
   } else if (type === 'blank') {
     o += `<path d="M${x + 4},20H${x + w - 4}" stroke="var(--text-muted)" stroke-width="1.5"/>`;
+  } else if (type === 'display') {
+    o += `<rect x="${x + w * 0.1}" y="${y + h * 0.15}" width="${w * 0.8}" height="${h * 0.7}" fill="rgba(var(--color-teal-rgb),0.3)" stroke="var(--color-teal)" stroke-width="1"/>`;
+  } else if (kind === 'toggle') {
+    o += `<circle cx="20" cy="20" r="${7 / SPEC.U * s}" fill="none" stroke="var(--color-teal)" stroke-width="1"/>`;
+    o += `<path d="M20,20V${20 - 10 / SPEC.U * s}" stroke="var(--color-teal)" stroke-width="1.5"/>`;
+  } else if (kind === 'button') {
+    o += `<circle cx="20" cy="20" r="${10 / SPEC.U * s}" fill="rgba(var(--color-teal-rgb),0.3)" stroke="var(--color-teal)" stroke-width="1"/>`;
+  } else if (kind === 'usb' || kind === '12v') {
+    o += `<circle cx="20" cy="20" r="${19 / SPEC.U * s}" fill="none" stroke="var(--color-teal)" stroke-width="1"/>`;
+    o += `<text x="20" y="22.5" font-size="7" text-anchor="middle" fill="var(--color-teal)" font-family="var(--font-data)">${kind === 'usb' ? 'USB' : '12V'}</text>`;
   } else {
     o += `<circle cx="20" cy="20" r="5" fill="none" stroke="currentColor" stroke-width="1"/>`;
   }

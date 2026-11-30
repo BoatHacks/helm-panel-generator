@@ -6,7 +6,7 @@
 // y downwards (as in the layout file, column and row from 0 at the top left).
 
 export const SPEC = {
-  draft: '0.15',
+  draft: '0.17',
   U: 30,                // grid unit
   GAP: 0.4,             // between tiles
   TILE_T: 3.0,
@@ -45,8 +45,33 @@ export const SPEC = {
 };
 
 export const KNOB_SIZES = [[2, 2], [2, 3], [3, 2], [3, 3]];
-export const TYPES = ['knob', 'blank'];
-export const LATER_TYPES = ['switch', 'socket'];   // section 6, after the MVP
+export const TYPES = ['knob', 'blank', 'switch', 'socket', 'display'];
+export const LATER_TYPES = [];                     // section 6: none left for now
+
+/*
+ * Switches, buttons and sockets (spec section 6). Proposed sizes for common marine parts, to check with the real parts.
+ * hole: in the tile, the device is fixed to the tile with its own nut. pass: what goes through the frame and the boat
+ * (body or nut, the larger, with clearance), also the hole in the drilling template. room: behind the boat surface,
+ * wires and terminals included. face: radius of the nut, bezel or ring on the tile face (labels go below it).
+ */
+export const SWITCH_KINDS = ['toggle', 'button'];
+export const SOCKET_KINDS = ['usb', '12v'];
+export const BUTTON_D = [12, 16, 19, 22];
+const BUTTON = { 12: { pass: 16, room: 25 }, 16: { pass: 22, room: 30 }, 19: { pass: 26, room: 35 }, 22: { pass: 30, room: 40 } };
+/*
+ * Displays (spec section 6): a tile with a window, the glass behind the tile and held by two printed brackets on the
+ * display's own standoffs (testpieces/display79.py). open: the hole through the frame and the boat, the glass with 2
+ * around it. ears: room for the bracket posts at the two ends. Sizes for an 8x3 tile, turned for 3x8.
+ */
+export const DISPLAY_KINDS = ['waveshare-7.9'];
+const DISPLAY = {
+  'waveshare-7.9': {
+    name: '7.9 inch display', size: [8, 3], glass: [208, 69.8], win: [192.08, 61.4], open: [212, 73.8], ears: [227.2, 12], room: 55,
+    buy: 'Waveshare 7.9inch HDMI LCD (400 x 1280), Raspberry Pi 4B on its back',
+    note: 'right-angle plugs, USB-C pointing straight back',
+  },
+};
+const PIN_POCKET_R = 6.14;    // pin pocket in the frame, as radius around the pin centre (16 left free on a 1x1 tile)
 export const FIXINGS = ['lock', 'm3'];
 export const MOUNTS = ['front', 'rear'];
 export const LABEL_STYLES = ['engraved', 'inlay'];
@@ -56,7 +81,7 @@ export const CABLE_AT = ['bottom', 'left', 'right', 'top', 'bottom-back', 'left-
 export const MAX_GRID = 24;
 
 const TOP_KEYS = ['format', 'name', 'grid', 'fixing', 'mount', 'bed', 'elements', 'box'];
-const EL_KEYS = ['type', 'at', 'size', 'label', 'fixing'];
+const EL_KEYS = ['type', 'at', 'size', 'label', 'fixing', 'kind', 'd'];
 const BOX_KEYS = ['type', 'angle', 'fix', 'extra_depth', 'cable', 'rail'];
 export const RAIL_ON = ['back', 'bottom'];
 
@@ -104,6 +129,101 @@ export function elementRect(el) {
 export function pinCentres(el) {
   const r = elementRect(el), d = SPEC.PIN_IN;
   return [[r.x + d, r.y + d], [r.x + r.w - d, r.y + d], [r.x + d, r.y + r.h - d], [r.x + r.w - d, r.y + r.h - d]];
+}
+
+/** The device of a switch or socket element, or null. */
+export function deviceOf(e) {
+  if (!e) return null;
+  if (e.type === 'switch') {
+    if (e.kind === 'toggle') return { key: 'toggle', name: 'toggle switch', buy: 'toggle switch, 12 mm bushing', hole: 12.2, pass: 16, room: 30, face: 8 };
+    if (e.kind === 'button') {
+      const d = e.d === undefined ? 16 : e.d, b = BUTTON[d];
+      if (!b) return null;
+      return { key: `button ${d}`, name: `${d} mm push button`, buy: `push button, ${d} mm thread`, hole: d + 0.2, pass: b.pass, room: b.room, face: d / 2 + 2 };
+    }
+  }
+  if (e.type === 'display') {
+    const D = DISPLAY[e.kind];
+    if (!D) return null;
+    const turned = Array.isArray(e.size) && e.size[0] < e.size[1];
+    const t = (p) => (turned ? [p[1], p[0]] : p.slice());
+    const win = t(D.win);
+    return { key: `display ${e.kind}`, name: D.name, buy: D.buy, note: D.note, room: D.room, size: t(D.size),
+      win, glass: t(D.glass), open: t(D.open), ears: t(D.ears), face: win[1] / 2 + 1, display: true };
+  }
+  if (e.type === 'socket') {
+    if (e.kind === 'usb') return { key: 'usb', name: 'USB socket', buy: 'USB socket, 1-1/8 in (29 mm) hole', hole: 29, pass: 36, room: 55, face: 19 };
+    if (e.kind === '12v') return { key: '12v', name: '12V socket', buy: '12V socket, 1-1/8 in (29 mm) hole', hole: 29, pass: 36, room: 65, face: 19 };
+  }
+  return null;
+}
+
+/**
+ * Largest opening that a tile of this size leaves in the frame: the cell minus 2.1 for the tile to rest on (as the
+ * 57.9 knob opening in 60), and clear of the pin pockets at the tile corners. 1x1 16, 2x1 27.9, 2x2 57.9.
+ */
+export function tileOpening(size) {
+  const [w, h] = size;
+  const pin = Math.hypot(w * SPEC.U / 2 - SPEC.PIN_IN, h * SPEC.U / 2 - SPEC.PIN_IN);
+  return Math.min(Math.min(w, h) * SPEC.U - (SPEC.U * 2 - SPEC.OPENING_D), 2 * (pin - PIN_POCKET_R));
+}
+
+/** Smallest tile for a device: 1x1, 2x1 or 2x2. */
+export function deviceSize(dev) {
+  return [[1, 1], [2, 1], [2, 2], [3, 3]].find((s) => tileOpening(s) >= dev.pass - 1e-9);
+}
+
+/**
+ * Every opening through the frame and the boat: knobs (57.9, cup and cable room) and devices (their `pass`).
+ * { x, y, d, reach, cable, r, i, knob }: reach is how far the part goes behind the surface, cable the room after it,
+ * r how far the part reaches up and down from its centre. A display opening is not round: it has no `d` but `rects`,
+ * the glass opening and the ears for the brackets, as [x0, y0, x1, y1] in layout mm, and its size `w` x `h`.
+ */
+export function openings(layout) {
+  const out = [];
+  layout.elements.forEach((e, i) => {
+    if (!validElementShape(e)) return;
+    const R = elementRect(e);
+    if (e.type === 'knob') out.push({ x: R.cx, y: R.cy, d: SPEC.OPENING_D, reach: SPEC.CUP_REACH, cable: SPEC.CABLE_ROOM, r: SPEC.CUP_R, i, knob: true });
+    else {
+      const dev = deviceOf(e);
+      if (dev && dev.display) {
+        const box = ([w, h]) => [R.cx - w / 2, R.cy - h / 2, R.cx + w / 2, R.cy + h / 2];
+        out.push({ x: R.cx, y: R.cy, w: dev.open[0], h: dev.open[1], ears: dev.ears, rects: [box(dev.open), box(dev.ears)],
+          reach: dev.room, cable: 0, r: Math.max(dev.open[1], dev.ears[1]) / 2, i, knob: false });
+      } else if (dev) out.push({ x: R.cx, y: R.cy, d: dev.pass, reach: dev.room, cable: 0, r: dev.pass / 2, i, knob: false });
+    }
+  });
+  return out;
+}
+
+const rectDist = (x, y, [x0, y0, x1, y1]) => Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1));
+
+/** Distance from a point to the edge of an opening, 0 or less inside. */
+export function openingDist(o, x, y) {
+  return o.rects ? Math.min(...o.rects.map((r) => rectDist(x, y, r))) : Math.hypot(x - o.x, y - o.y) - o.d / 2;
+}
+
+/** Plastic left between two openings. */
+export function openingGap(a, b) {
+  if (!a.rects) return openingDist(b, a.x, a.y) - a.d / 2;
+  if (!b.rects) return openingDist(a, b.x, b.y) - b.d / 2;
+  let g = Infinity;
+  for (const [ax0, ay0, ax1, ay1] of a.rects) {
+    for (const [bx0, by0, bx1, by1] of b.rects) {
+      g = Math.min(g, Math.hypot(Math.max(bx0 - ax1, ax0 - bx1, 0), Math.max(by0 - ay1, ay0 - by1, 0)));
+    }
+  }
+  return g;
+}
+
+/** Outline of a display opening (glass opening with the ears at its ends) as points in layout mm. */
+export function openingOutline(o) {
+  let [a, b] = [o.w / 2, o.h / 2], [c, d] = [o.ears[0] / 2, o.ears[1] / 2];
+  const turned = c < a;
+  if (turned) [a, b, c, d] = [b, a, d, c];
+  const p = [[-a, -b], [a, -b], [a, -d], [c, -d], [c, d], [a, d], [a, b], [-a, b], [-a, d], [-c, d], [-c, -d], [-a, -d]];
+  return p.map(([x, y]) => (turned ? [o.x + y, o.y + x] : [o.x + x, o.y + y]));
 }
 
 export function knobCentres(layout) {
@@ -180,9 +300,8 @@ export function screwCandidates(layout) {
   });
   if (layout.mount === 'rear') {
     const { tw, th } = panelSize(layout);
-    const knobs = knobCentres(layout);
-    const clear = (x, y) => knobs.every(([kx, ky]) =>
-      Math.hypot(x - kx, y - ky) - SPEC.OPENING_D / 2 - SPEC.NUT_F / 2 >= SPEC.NUT_WALL - 1e-6);
+    const holes = openings(layout);
+    const clear = (x, y) => holes.every((o) => openingDist(o, x, y) - SPEC.NUT_F / 2 >= SPEC.NUT_WALL - 1e-6);
     const edge = (x, y, nx, ny) => {
       if (clear(x, y)) return add(x, y, 'bezel', 'bezel inner edge');
       const x2 = x + nx * SPEC.NUT_OUT, y2 = y + ny * SPEC.NUT_OUT;
@@ -265,11 +384,11 @@ function wholePiece(layout) {
 
 // ---------- frame splits (spec section 4) ----------
 
-/** Grid lines (1 .. n-1) that no knob crosses, along one axis (0 = columns, 1 = rows). */
+/** Grid lines (1 .. n-1) that no knob, switch or socket crosses, along one axis (0 = columns, 1 = rows). */
 export function allowedCuts(layout, axis) {
   const n = layout.grid[axis], ok = [];
   for (let k = 1; k < n; k++) {
-    const blocked = layout.elements.some((e) => e.type === 'knob' && validElementShape(e)
+    const blocked = layout.elements.some((e) => e.type !== 'blank' && validElementShape(e)
       && e.at[axis] < k && k < e.at[axis] + e.size[axis]);
     if (!blocked) ok.push(k);
   }
@@ -332,16 +451,16 @@ export function boxSizes(layout) {
   const box = layout.box;
   if (!box) return null;
   const { w: PW, h: PH, th } = panelSize(layout);
-  const knobs = knobCentres(layout);
+  const holes = openings(layout);
   const extra = isNum(box.extra_depth) ? box.extra_depth : 0;
   if (box.type === 'table') {
     const angle = isNum(box.angle) ? box.angle : 0;
     const a = angle * Math.PI / 180, CA = Math.cos(a), SA = Math.sin(a), HY = PH / 2;
     let cz = HY * SA + 8;                                   // keeps a low front wall even without devices
-    for (const [, ky] of knobs) {
-      const y = th / 2 - ky;                                // up the slope from the face centre
-      cz = Math.max(cz, (SPEC.CUP_REACH + SPEC.CABLE_ROOM) * CA - y * SA,
-        SPEC.CUP_REACH * CA + (SPEC.CUP_R - y) * SA + 2);
+    for (const o of holes) {
+      const y = th / 2 - o.y;                               // up the slope from the face centre
+      // the part and its cable room along its axis, and 2 between the lowest edge of the part and the base
+      cz = Math.max(cz, (o.reach + o.cable) * CA - y * SA, o.reach * CA + (o.r - y) * SA + 2);
     }
     cz += extra;
     return {
@@ -352,7 +471,7 @@ export function boxSizes(layout) {
       tileFaceBack: cz + HY * SA + SPEC.BOX_BASE + (SPEC.TILE_T + SPEC.FRAME_T) * CA,
     };
   }
-  const inner = Math.max(knobs.length ? SPEC.CUP_REACH + SPEC.CABLE_ROOM : 15, 15) + extra;
+  const inner = Math.max(15, ...holes.map((o) => o.reach + o.cable)) + extra;
   const depth = inner + SPEC.BOX_FRONT + SPEC.BOX_BASE;
   return { type: 'wall', width: PW, height: PH, depth, total: depth + SPEC.TILE_T + SPEC.FRAME_T };
 }
@@ -476,6 +595,30 @@ export function validate(layout) {
     if (e.type === 'knob' && !KNOB_SIZES.some(([w, h]) => w === e.size[0] && h === e.size[1])) {
       err(`${n}: a knob is 2x2, 2x3, 3x2 or 3x3, not ${e.size[0]}x${e.size[1]}.`, i);
     }
+    if (e.type === 'switch' || e.type === 'socket') {
+      const kinds = e.type === 'switch' ? SWITCH_KINDS : SOCKET_KINDS;
+      if (!kinds.includes(e.kind)) err(`${n}: a ${e.type} is ${kinds.join(' or ')}, not \`${e.kind}\`.`, i);
+      else if (e.d !== undefined && !(e.type === 'switch' && e.kind === 'button')) err(`${n}: only a button has a size \`d\`.`, i);
+      else if (e.kind === 'button' && !BUTTON_D.includes(e.d === undefined ? 16 : e.d)) err(`${n}: a push button is ${BUTTON_D.join(', ')} mm, not ${e.d}.`, i);
+      else {
+        const dev = deviceOf(e), need = deviceSize(dev), room = tileOpening(e.size);
+        if (room < dev.pass - 1e-9) err(`${n}: a ${dev.name} needs ${dev.pass} through the frame, a ${e.size[0]}x${e.size[1]} tile leaves ${fmt(room)}. Use a ${need[0]}x${need[1]} tile.`, i);
+      }
+    } else if (e.type === 'display') {
+      if (!DISPLAY_KINDS.includes(e.kind)) err(`${n}: a display is ${DISPLAY_KINDS.join(' or ')}, not \`${e.kind}\`.`, i);
+      else if (e.d !== undefined) err(`${n}: only a button has a size \`d\`.`, i);
+      else {
+        const s = DISPLAY[e.kind].size;
+        if (!((e.size[0] === s[0] && e.size[1] === s[1]) || (e.size[0] === s[1] && e.size[1] === s[0]))) {
+          err(`${n}: a ${DISPLAY[e.kind].name} needs a ${s[0]}x${s[1]} or ${s[1]}x${s[0]} tile, not ${e.size[0]}x${e.size[1]}.`, i);
+        }
+      }
+    } else if (e.kind !== undefined || e.d !== undefined) err(`${n}: \`kind\` and \`d\` are for switches, sockets and displays.`, i);
+    if (isPair(layout.bed, isNum)) {
+      const tw = e.size[0] * SPEC.U - 0.4, th = e.size[1] * SPEC.U - 0.4;
+      const [b0, b1] = layout.bed.slice().sort((p, q) => q - p), [t0, t1] = [tw, th].sort((p, q) => q - p);
+      if (t0 > b0 + 1e-9 || t1 > b1 + 1e-9) err(`${n}: the tile is ${fmt(tw)} x ${fmt(th)} and does not fit the bed of ${layout.bed[0]} x ${layout.bed[1]}. Tiles are printed in one piece.`, i);
+    }
     if (e.at[0] < 0 || e.at[1] < 0 || e.at[0] + e.size[0] > gw || e.at[1] + e.size[1] > gh) err(`${n} leaves the grid.`, i);
     if (e.fixing !== undefined) {
       if (e.fixing !== 'peg') err(`${n}: an element can only set \`"fixing": "peg"\`.`, i);
@@ -501,12 +644,13 @@ export function validate(layout) {
   }
   if (out.some((m) => m.level === 'error')) return out;
 
-  // knobs side by side: 2.1 rib between boat holes
-  const knobs = knobCentres(layout);
-  for (let i = 0; i < knobs.length; i++) {
-    for (let j = i + 1; j < knobs.length; j++) {
-      const d = Math.hypot(knobs[i][0] - knobs[j][0], knobs[i][1] - knobs[j][1]);
-      if (d - SPEC.OPENING_D < 3) warn(`Two knobs leave only ${(d - SPEC.OPENING_D).toFixed(1)} between their boat holes (open point 2). One long hole may be better there.`);
+  // devices side by side: 2.1 rib between two knob boat holes
+  const holes = openings(layout);
+  for (let i = 0; i < holes.length; i++) {
+    for (let j = i + 1; j < holes.length; j++) {
+      const a = holes[i], b = holes[j];
+      const gap = openingGap(a, b);
+      if (gap < 3) warn(`Elements ${a.i + 1} and ${b.i + 1} leave only ${gap.toFixed(1)} between their boat holes (open point 2). One long hole may be better there.`, b.i);
     }
   }
 
@@ -589,6 +733,8 @@ export function toFileObject(layout) {
   const o = { format: 1, name: layout.name, grid: layout.grid, fixing: layout.fixing, mount: layout.mount, bed: layout.bed };
   o.elements = layout.elements.map((e) => {
     const x = { type: e.type, at: e.at, size: e.size };
+    if (e.kind !== undefined) x.kind = e.kind;
+    if (e.d !== undefined) x.d = e.d;
     if (e.label) x.label = { text: e.label.text, style: e.label.style };
     if (e.fixing) x.fixing = e.fixing;
     return x;
@@ -643,7 +789,8 @@ export function parseLayout(text) {
 export function tileKey(e, fixing) {
   const peg = e.fixing === 'peg' ? ' peg' : '';
   const label = e.label && e.label.text ? ` "${e.label.text}" ${e.label.style}` : '';
-  return `${e.type} ${e.size[0]}x${e.size[1]}${peg}${label}` + (fixing === 'm3' ? ' m3' : '');
+  const dev = deviceOf(e);
+  return `${dev ? dev.key : e.type} ${e.size[0]}x${e.size[1]}${peg}${label}` + (fixing === 'm3' ? ' m3' : '');
 }
 
 export function partsList(layout) {
@@ -661,6 +808,19 @@ export function partsList(layout) {
   }
   const knobs = layout.elements.filter((e) => e.type === 'knob').length;
   if (knobs) add('print', 'cup with light ring (case.py, signalk-rotary-knob)', knobs, 'as for the case');
+  const devices = new Map();
+  for (const e of layout.elements) {
+    const d = deviceOf(e);
+    if (d) devices.set(d.buy, { n: ((devices.get(d.buy) || {}).n || 0) + 1, note: d.note || 'on the tile with its own nut' });
+  }
+  for (const [part, { n, note }] of devices) add('buy', part, n, note);
+  const displays = layout.elements.filter((e) => e.type === 'display' && deviceOf(e)).length;
+  if (displays) {
+    add('print', 'display bracket a (testpieces/display79.py)', displays, 'flat side down');
+    add('print', 'display bracket b (testpieces/display79.py)', displays, 'flat side down');
+    add('buy', 'M2.5x6 screw (bracket to the display standoffs)', displays * 4, '');
+    add('buy', 'M3x10 self-tapping screw (bracket to the tile posts)', displays * 2, '');
+  }
   const pinned = layout.fixing === 'lock' ? layout.elements.filter((e) => e.fixing !== 'peg').length * 4 : 0;
   if (pinned) add('print', 'quarter-turn pin', pinned, 'upright on the tip, brim, filled, slow');
   const inlays = layout.elements.filter((e) => e.label && e.label.style === 'inlay' && e.label.text.trim()).length;

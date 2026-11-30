@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // helm-panel-generator editor: state, history, forms and files. Everything stays in this browser.
 import {
-  SPEC, KNOB_SIZES, CABLE_AT, defaultLayout, defaultBox, clone, validate, toJSON, toFileObject, parseLayout,
+  SPEC, KNOB_SIZES, CABLE_AT, BUTTON_D, deviceOf, deviceSize, tileOpening, defaultLayout, defaultBox, clone, validate, toJSON, toFileObject, parseLayout,
   panelSize, framePieces, frameScrews, boxSizes, railPlace, partsList, partsText, canPlace, fmt, MAX_GRID,
 } from './model.js';
 import { drillingTemplate } from './template.js';
@@ -79,6 +79,8 @@ const editor = createEditor($('editor'), {
     const p = state.placing;
     change((l) => {
       const e = { type: p.type, at, size: p.size.slice() };
+      if (p.kind) e.kind = p.kind;
+      if (p.d) e.d = p.d;
       l.elements.push(e);
       state.sel = l.elements.length - 1;
     });
@@ -99,8 +101,11 @@ function removeElement(i) {
 const PALETTE = [
   ...KNOB_SIZES.map((s) => ({ type: 'knob', size: s, name: `Knob ${s[0]}x${s[1]}` })),
   { type: 'blank', size: null, name: 'Blank' },
-  { type: 'switch', size: [1, 1], name: 'Switch', later: true },
-  { type: 'socket', size: [1, 1], name: 'Socket', later: true },
+  { type: 'switch', kind: 'toggle', size: [1, 1], name: 'Toggle' },
+  { type: 'switch', kind: 'button', d: 16, size: [2, 1], name: 'Button' },
+  { type: 'socket', kind: 'usb', size: [2, 2], name: 'USB' },
+  { type: 'socket', kind: '12v', size: [2, 2], name: '12V' },
+  { type: 'display', kind: 'waveshare-7.9', size: [8, 3], name: 'Display 7.9' },
 ];
 
 function buildPalette() {
@@ -109,11 +114,11 @@ function buildPalette() {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'pal'; b.dataset.n = n;
     b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = paletteIcon(p.type, p.size || [2, 1]) + `<span>${p.name}</span>` + (p.later ? '<small>after the MVP</small>' : '');
+    b.innerHTML = paletteIcon(p.type, p.size || [2, 1], p.kind) + `<span>${p.name}</span>` + (p.later ? '<small>after the MVP</small>' : '');
     if (p.later) { b.disabled = true; b.title = 'Spec section 6: switches and sockets come after the MVP'; }
     b.addEventListener('click', () => {
       const same = state.placing && state.placing.n === n;
-      setPlacing(same ? null : { n, type: p.type, size: p.size ? p.size.slice() : state.blank.slice() });
+      setPlacing(same ? null : { n, type: p.type, kind: p.kind, d: p.d, size: p.size ? p.size.slice() : state.blank.slice() });
     });
     root.append(b);
   });
@@ -225,6 +230,25 @@ function bindForms() {
     change((l) => { const c = clone(e); c.at = at; l.elements.push(c); state.sel = l.elements.length - 1; });
   });
   $('sel-del').addEventListener('click', () => removeElement(state.sel));
+  $('f-device').addEventListener('change', (ev) => {
+    const [kind, d] = ev.target.value.split(':');
+    const e = state.layout.elements[state.sel];
+    const next = Object.assign({}, e, { kind, d: d ? Number(d) : undefined });
+    if (!d) delete next.d;
+    // a larger device grows its tile from the same corner, when there is room
+    const dev = deviceOf(next), need = deviceSize(dev);
+    let size = e.size;
+    if (tileOpening(e.size) < dev.pass) {
+      const turned = e.size[0] < e.size[1] ? [need[1], need[0]] : need;
+      if (canPlace(state.layout, e.at, turned, state.sel)) size = turned;
+      else toast('Not enough room here for the larger tile, see Checks.');
+    }
+    change((l) => {
+      const x = l.elements[state.sel];
+      x.kind = kind; x.size = size.slice();
+      if (d) x.d = Number(d); else delete x.d;
+    });
+  });
 
   // view and layers
   document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
@@ -491,7 +515,19 @@ function renderSelected(L) {
   const e = state.sel !== null ? L.elements[state.sel] : null;
   card.hidden = !e;
   if (!e) return;
-  const name = e.type === 'knob' ? 'Knob' : e.type === 'blank' ? 'Blank' : e.type;
+  const dev = deviceOf(e);
+  const name = e.type === 'knob' ? 'Knob' : e.type === 'blank' ? 'Blank' : dev ? dev.name[0].toUpperCase() + dev.name.slice(1) : e.type;
+  $('sw-device').hidden = !(e.type === 'switch' || e.type === 'socket');
+  if (e.type === 'switch' || e.type === 'socket') {
+    const sel = $('f-device');
+    const opts = e.type === 'switch'
+      ? [['toggle', 'Toggle switch, 12 mm'], ...BUTTON_D.map((d) => [`button:${d}`, `Push button, ${d} mm`])]
+      : [['usb', 'USB socket'], ['12v', '12V socket']];
+    const key = opts.map((o) => o[0]).join();
+    if (sel.dataset.key !== key) { sel.innerHTML = opts.map(([v, t]) => `<option value="${v}">${t}</option>`).join(''); sel.dataset.key = key; }
+    const v = e.kind === 'button' ? `button:${e.d === undefined ? 16 : e.d}` : e.kind;
+    if (document.activeElement !== sel) sel.value = v;
+  }
   $('sel-title').textContent = `${name} ${e.size ? e.size.join('x') : ''}, element ${state.sel + 1}`;
   $('sel-at').textContent = e.at ? `col ${e.at[0]}, row ${e.at[1]}` : '-';
   $('sel-size').textContent = e.size ? `${fmt(e.size[0] * SPEC.U - SPEC.GAP)} x ${fmt(e.size[1] * SPEC.U - SPEC.GAP)}` : '-';
@@ -534,6 +570,8 @@ function renderSizes(L, errors) {
     ['Tile face above the surface', fmt(SPEC.TILE_T + SPEC.FRAME_T)],
   ];
   if (L.elements.some((e) => e.type === 'knob')) rows.push(['Room behind the surface', `${SPEC.CUP_REACH} cup + cable`]);
+  const devs = L.elements.map(deviceOf).filter(Boolean);
+  if (devs.length) rows.push(['Room behind for devices', `up to ${Math.max(...devs.map((d) => d.room))}, wires included`]);
   if (!errors) {
     const split = framePieces(L);
     split.pieces.forEach((p, i) => rows.push([split.pieces.length > 1 ? `Frame piece ${i + 1}` : 'Frame', `${fmt(p.w)} x ${fmt(p.h)} x ${SPEC.TILE_T + SPEC.FRAME_T}`]));

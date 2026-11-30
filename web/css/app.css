@@ -215,6 +215,9 @@ header .toggle button[aria-pressed='true'] { color: var(--text-main); background
 .bv-shell { fill: rgba(var(--color-teal-rgb), 0.12); stroke: var(--color-teal); stroke-width: 0.6; }
 .bv-panel { fill: rgba(var(--color-grey-rgb), 0.5); stroke: var(--text-muted); stroke-width: 0.4; }
 .bv-cup { fill: none; stroke: rgba(var(--color-teal-rgb), 0.9); stroke-width: 0.5; stroke-dasharray: 1.5 1; }
+.e-dev-hole { fill: rgba(var(--color-grey-rgb), 0.35); stroke: none; }
+.e-lever { stroke: var(--color-teal); stroke-width: 2.4; stroke-linecap: round; }
+.e-dev-text { fill: var(--color-teal); font: 7px var(--font-data); text-anchor: middle; dominant-baseline: central; }
 .bv-rail { fill: rgba(var(--color-orange-rgb), 0.18); stroke: var(--color-orange); stroke-width: 0.5; }
 .bv-pipe { fill: rgba(var(--color-grey-rgb), 0.35); stroke: var(--text-muted); stroke-width: 0.4; stroke-dasharray: 2 1; }
 .bv-ground { stroke: var(--text-muted); stroke-width: 0.5; }
